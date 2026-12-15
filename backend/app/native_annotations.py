@@ -26,11 +26,11 @@ def preview_native(raw, project, video_id, mode='add'):
     return preview_native_document(read_annotation_json(raw), project, video_id, mode)
 
 
-def preview_native_document(doc, project, video_id, mode='add', *, max_entities=49000, max_boxes=45000, validate_merged=True):
+def preview_native_document(doc, project, video_id, mode='add', *, max_entities=None, max_boxes=None, validate_merged=True):
     """Remap already parsed state; session imports are bounded before this call.
 
-    Regular single-video uploads retain their operation-size limits. The session
-    importer writes multiple bounded operations in one SQLite transaction.
+    File byte budgets bound editable state. Large single-video operations use
+    the dedicated import endpoint; camera sessions use atomic bounded batches.
     """
     if mode not in ('add', 'replace'):
         raise ValueError('Choose Add or Replace annotations')

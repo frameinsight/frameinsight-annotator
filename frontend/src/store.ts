@@ -14,7 +14,7 @@ import {api,post} from './api';
 import {type Domain,type Project,type Operation,type Change,type Geometry,type Observation,type Proposal,uuid,currentObservation,inheritFrameIndex,emptyObservation,observationIssues,validateDomain} from './types';
 export type ProjectSettingsUpdate={base_revision:number;name:string;class_renames:Record<string,string>;new_classes?:string[];deleted_classes?:string[];deletion_confirmed?:boolean;request_id:string};
 export type ProjectDeletionResult={deleted:boolean;project_id:string;cleanup_warning?:string|null};
-type Store={deletingProjectId:string|null;deleteProject:(id:string,revision:number)=>Promise<ProjectDeletionResult>;unregisteredTracks:Record<string,boolean>;settingsSaving:boolean;saveProjectSettings:(id:string,update:ProjectSettingsUpdate)=>Promise<Project>;selectClass:(name:string)=>void;copyClassTrack:(source:Geometry,targetClass:string)=>boolean;previewRestoreRange:(start:number,end:number,mode:RestoreMode,operations?:Operation[])=>RestorePreview;restoreRange:(start:number,end:number,mode:RestoreMode,operations?:Operation[])=>boolean;copyVisibleToExtended:()=>void;forgetProject:(id:string)=>Promise<void>;markHiddenRange:(start:number,end:number)=>boolean;saveNow:()=>Promise<void>;hiddenIds:Record<string,boolean>;togglePersonVisibility:(id:string)=>void;focusPerson:(id:string)=>void;showAllPeople:()=>void;selectPerson:(id:string)=>void;deletePerson:(id:string)=>boolean;assignPerson:(target:string,personId:number|null,className:string,color:string,geometry?:Geometry)=>boolean;frameTimes:Record<string,(number|null)[]>;fillInterpolation:()=>void;project:Project|null;videoId:string;frame:number;activeId:string;geometry:Geometry;saveStatus:string;saveError:string;notice:string;pending:Operation[];history:Operation[];redoStack:Operation[];ready:boolean;load:(id:string)=>Promise<void>;commit:(label:string,fn:(d:Domain)=>void,trackOnly?:boolean)=>boolean;navigate:(n:number)=>void;undo:()=>void;redo:()=>void;retry:()=>void;newPerson:()=>void;editObservation:(label:string,fn:(o:Observation)=>void,propagate?:boolean)=>void;setBox:(geometry:Geometry,box:Box|null,proposal?:Proposal,context?:{videoId:string;frame:number;activeId:string})=>void;equal:()=>void;copyPrevious:()=>void;approve:()=>boolean;rename:(id:string,n:number|null)=>void;toast:(message:string)=>void;};
+type Store={importAnnotations:(label:string,changes:Change[],baseRevision:number)=>boolean;deletingProjectId:string|null;deleteProject:(id:string,revision:number)=>Promise<ProjectDeletionResult>;unregisteredTracks:Record<string,boolean>;settingsSaving:boolean;saveProjectSettings:(id:string,update:ProjectSettingsUpdate)=>Promise<Project>;selectClass:(name:string)=>void;copyClassTrack:(source:Geometry,targetClass:string)=>boolean;previewRestoreRange:(start:number,end:number,mode:RestoreMode,operations?:Operation[])=>RestorePreview;restoreRange:(start:number,end:number,mode:RestoreMode,operations?:Operation[])=>boolean;copyVisibleToExtended:()=>void;forgetProject:(id:string)=>Promise<void>;markHiddenRange:(start:number,end:number)=>boolean;saveNow:()=>Promise<void>;hiddenIds:Record<string,boolean>;togglePersonVisibility:(id:string)=>void;focusPerson:(id:string)=>void;showAllPeople:()=>void;selectPerson:(id:string)=>void;deletePerson:(id:string)=>boolean;assignPerson:(target:string,personId:number|null,className:string,color:string,geometry?:Geometry)=>boolean;frameTimes:Record<string,(number|null)[]>;fillInterpolation:()=>void;project:Project|null;videoId:string;frame:number;activeId:string;geometry:Geometry;saveStatus:string;saveError:string;notice:string;pending:Operation[];history:Operation[];redoStack:Operation[];ready:boolean;load:(id:string)=>Promise<void>;commit:(label:string,fn:(d:Domain)=>void,trackOnly?:boolean)=>boolean;navigate:(n:number)=>void;undo:()=>void;redo:()=>void;retry:()=>void;newPerson:()=>void;editObservation:(label:string,fn:(o:Observation)=>void,propagate?:boolean)=>void;setBox:(geometry:Geometry,box:Box|null,proposal?:Proposal,context?:{videoId:string;frame:number;activeId:string})=>void;equal:()=>void;copyPrevious:()=>void;approve:()=>boolean;rename:(id:string,n:number|null)=>void;toast:(message:string)=>void;};
 let pumpTask:Promise<void>|null=null;let persistChain=Promise.resolve();
 let lastPersisted:{record:any;task:Promise<void>}|null=null;
 const deletedProjects=new Set<string>();
@@ -42,7 +42,7 @@ function pump():Promise<void>{
  pumpTask=Promise.resolve().then(async()=>{try{while(useStore.getState().pending.length){
   const s=useStore.getState(), op=s.pending[0], pid=s.project!.id;
   assertProjectExists(pid);await persist();useStore.setState({saveStatus:'Saving'});
-  const result=await post('/projects/'+pid+'/operations',op);
+  const result=await post('/projects/'+pid+'/operations'+(op.changes.length>50000?'/annotation-import':''),op);
   assertProjectExists(pid);if(useStore.getState().project?.id!==pid)break;
   if(result.classes)useStore.setState({project:{...useStore.getState().project!,classes:result.classes,class_colors:result.class_colors}});
   useStore.setState({pending:useStore.getState().pending.filter(p=>p.id!==op.id),saveError:''});await persist();
@@ -53,6 +53,23 @@ function pump():Promise<void>{
 }
 function queue(op:Operation,state:Domain,history:Operation[],redoStack:Operation[]){
  const s=useStore.getState();const project={...s.project!,state,revision:s.project!.revision+1};extendRecovery(s.project!,project,op);inheritFrameIndex(s.project!.state.observations,state.observations,op.changes);useStore.setState({project,pending:[...s.pending,op],history,redoStack,saveStatus:'Saving',saveError:''});void durableAndPump();
+}
+function commitDomain(label:string,fn:(d:Domain)=>void,trackOnly=false,annotationImport=false){
+  const s=useStore.getState();if(!s.project)return false;if(deletedProjects.has(s.project.id)){s.toast('This project was deleted. Return to your projects.');return false;}if(s.settingsSaving){s.toast('Wait for project settings to finish saving.');return false;}
+  const before=s.project.state;let after:Domain,changes:Change[]=[];
+  try{
+   if(trackOnly&&canEditTrack(s.project,s.videoId,s.activeId)){const result=editTrack(s.project,s.videoId,s.activeId,fn,{frame:s.frame,geometry:s.geometry});after=result.state;changes=result.changes;}
+   else{
+    after=clone(before);fn(after);invalidate(before,after);validateDomain(after,s.project.videos);
+    for(const col of Object.keys(before) as (keyof Domain)[])for(const id of new Set([...Object.keys(before[col]),...Object.keys(after[col])]))if(!same(before[col][id],after[col][id]))changes.push({collection:col,id,before:before[col][id]??null,after:after[col][id]??null});
+   }
+  }catch(e){s.toast(String(e));return false;}
+  if(!changes.length)return true;
+  if(changes.length>50000&&!annotationImport){s.toast('This action changes more than 50,000 items. Choose a smaller frame range. Nothing was changed.');return false;}
+  const op:Operation={id:uuid(),label,base_revision:s.project.revision,video_id:s.videoId||null,frame_index:s.frame,changes,compensates:null};
+  // Leave room for the compensation UUID, label and revision in Undo/Redo.
+  if(annotationImport&&new Blob([JSON.stringify(op)]).size>256*1024*1024-4096){s.toast('Annotation import save exceeds 256 MiB. Nothing was changed. Use a smaller video export.');return false;}
+  queue(op,after,[...s.history,op].slice(-200),[]);return true;
 }
 function invalidate(before:Domain,after:Domain){
  const frames=new Set<string>(),identities=new Set<string>();
@@ -173,20 +190,10 @@ export const useStore=create<Store>((set,get)=>({
 
   localStorage.setItem('frameinsight:lastProject',id);
  },
- commit:(label,fn,trackOnly=false)=>{
-  const s=get();if(!s.project)return false;if(deletedProjects.has(s.project.id)){s.toast('This project was deleted. Return to your projects.');return false;}if(s.settingsSaving){s.toast('Wait for project settings to finish saving.');return false;}
-  const before=s.project.state;let after:Domain,changes:Change[]=[];
-  try{
-   if(trackOnly&&canEditTrack(s.project,s.videoId,s.activeId)){const result=editTrack(s.project,s.videoId,s.activeId,fn,{frame:s.frame,geometry:s.geometry});after=result.state;changes=result.changes;}
-   else{
-    after=clone(before);fn(after);invalidate(before,after);validateDomain(after,s.project.videos);
-    for(const col of Object.keys(before) as (keyof Domain)[])for(const id of new Set([...Object.keys(before[col]),...Object.keys(after[col])]))if(!same(before[col][id],after[col][id]))changes.push({collection:col,id,before:before[col][id]??null,after:after[col][id]??null});
-   }
-  }catch(e){s.toast(String(e));return false;}
-  if(!changes.length)return true;
-  if(changes.length>50000){s.toast('This action changes more than 50,000 items. Choose a smaller frame range. Nothing was changed.');return false;}
-  const op:Operation={id:uuid(),label,base_revision:s.project.revision,video_id:s.videoId||null,frame_index:s.frame,changes,compensates:null};
-  queue(op,after,[...s.history,op].slice(-200),[]);return true;
+ commit:(label,fn,trackOnly=false)=>commitDomain(label,fn,trackOnly),
+ importAnnotations:(label,changes,baseRevision)=>{
+  const s=get();if(s.project?.revision!==baseRevision){s.toast('The project changed. Preview the file again.');return false;}
+  return commitDomain(label,d=>{for(const c of changes){const collection=d[c.collection] as Record<string,unknown>;if(!same(collection[c.id]??null,c.before))throw new Error('The import preview no longer matches the annotations. Preview again.');if(c.after===null)delete collection[c.id];else collection[c.id]=clone(c.after);}},false,true);
  },
  navigate:(n)=>{const s=get(),v=s.project?.videos[s.videoId];if(!v)return;set({frame:Math.max(0,Math.min(v.frame_count-1,n))});},
  undo:()=>compensate(false),redo:()=>compensate(true),retry:()=>void durableAndPump(),
@@ -251,7 +258,7 @@ function compensate(redo:boolean){
  const changes=original.changes.map(c=>({...c,before:c.after,after:c.before}));
  const state:Domain={...s.project.state};const copied=new Set<keyof Domain>();
  for(const c of changes){if(!same(state[c.collection][c.id]??null,c.before)){s.toast('Undo history does not match current data. Reload to review server changes.');return;}if(!copied.has(c.collection)){(state as any)[c.collection]={...state[c.collection]};copied.add(c.collection);}if(c.after===null)delete state[c.collection][c.id];else (state[c.collection] as any)[c.id]=clone(c.after);}
- const op:Operation={...original,id:uuid(),base_revision:s.project.revision,label:(redo?'Redo ':'Undo ')+original.label,compensates:original.id,changes};
+ const op:Operation={...original,id:uuid(),base_revision:s.project.revision,label:((redo?'Redo ':'Undo ')+original.label).slice(0,200),compensates:original.id,changes};
  queue(op,state,redo?[...s.history,op]:s.history.slice(0,-1),redo?s.redoStack.slice(0,-1):[...s.redoStack,op]);
  if(original.video_id)useStore.setState({videoId:original.video_id,frame:original.frame_index||0});
  const affected=changes.find(c=>c.collection==='observations');const identity=affected?.after?.identity_uuid||affected?.before?.identity_uuid;if(identity&&state.identities[identity])useStore.getState().selectPerson(identity);else if(!state.identities[s.activeId])useStore.setState({activeId:Object.keys(state.identities)[0]||''});

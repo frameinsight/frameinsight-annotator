@@ -19,7 +19,7 @@ export function AnnotationImport({onClose,onBusy}:{onClose:()=>void;onBusy:(busy
    await s.saveNow();
    if(!committed){
     if(useStore.getState().project?.revision!==preview.base_revision)throw new Error('The project changed. Preview the file again.');
-    const ok=s.commit((preview.mode==='replace'?'Replace':'Import')+' '+format+' annotations',d=>{for(const c of preview.changes){const collection=d[c.collection] as Record<string,unknown>;if(c.after===null)delete collection[c.id];else collection[c.id]=structuredClone(c.after)}});
+    const ok=s.importAnnotations((preview.mode==='replace'?'Replace':'Import')+' '+format+' annotations',preview.changes,preview.base_revision);
     if(!ok)throw new Error(useStore.getState().notice||'Import could not be applied');
     committed=true;setApplied(true);
    }

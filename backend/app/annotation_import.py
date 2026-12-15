@@ -33,8 +33,8 @@ def files_from(raw, filename):
     result = {}
     with zipfile.ZipFile(io.BytesIO(raw)) as archive:
         entries = archive.infolist()
-        if len(entries) > 30000:
-            raise ValueError('Archive contains too many files')
+        if len(entries) > 100000:
+            raise ValueError('Archive contains more than 100,000 entries')
         total = 0
         for item in entries:
             name = item.filename.replace('\\', '/')
@@ -119,8 +119,6 @@ def preview(raw, filename, project, video_id, format='yolo', frame_base=0, coord
             raise ValueError(f'Duplicate box for one track/class on frame {frame}')
         seen.add(token)
         rows.append((frame, source_id, cls, box, note))
-        if len(rows) > 45000:
-            raise ValueError('Import at most 45,000 boxes at a time')
     if format == 'mot':
         candidates = [(k, v) for k, v in files.items() if PurePosixPath(k).name == 'gt.txt']
         if not candidates and len(files) == 1:
@@ -200,7 +198,6 @@ def preview(raw, filename, project, video_id, format='yolo', frame_base=0, coord
     if len(set(project.get('classes', [])) | {names[row[2]] for row in rows}) > 100:
         raise ValueError('Import would exceed the project limit of 100 classes')
     changes = [{'collection': collection, 'id': value['id'], 'before': None, 'after': value} for collection, values in [('identities', identities), ('segments', segments), ('observations', observations)] for value in values.values()]
-    if len(changes) > 49000: raise ValueError('Too many imported entities; split this import into smaller parts')
     warnings = []
     if format == 'yolo': warnings.append('This YOLO file has no track IDs. Each detection becomes a separate track. Identities across frames cannot be recovered from these labels.')
     remapped = sum(isinstance(m['source'], int) and m['source'] != m['track_id'] for m in mapping)

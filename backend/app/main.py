@@ -31,6 +31,7 @@ from .export_names import json_filename
 from .video_trim import router as video_trim_router
 from .multicam import router as multicam_router
 from .multicam_delivery import router as multicam_delivery_router
+from .large_annotation_import import router as large_annotation_import_router
 worker=Worker(); exports_pool=ThreadPoolExecutor(max_workers=1,thread_name_prefix='export')
 @asynccontextmanager
 async def lifespan(app):
@@ -54,6 +55,7 @@ app.include_router(updates_router)
 app.include_router(video_trim_router)
 app.include_router(multicam_router)
 app.include_router(multicam_delivery_router)
+app.include_router(large_annotation_import_router)
 
 @app.middleware('http')
 async def local_only(request:Request,call_next):
