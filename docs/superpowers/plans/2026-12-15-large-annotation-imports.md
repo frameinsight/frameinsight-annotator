@@ -35,5 +35,5 @@ Interfaces: store.importAnnotations(label, changes, baseRevision) preserves norm
 
 ### Task 3: Verify and release
 - [x] Run full backend/frontend suites, build, browser regression checks, and independent review.
-- [ ] Update docs and release version; push to main and publish tested Windows/Debian installers.
-- [ ] Verify remote CI, release checksums and local deliverables; post resolution on #17.
+- [x] Update docs and release version; push to main and publish tested Windows/Debian installers.
+- [x] Verify remote CI, release checksums and local deliverables; post resolution on #17.
