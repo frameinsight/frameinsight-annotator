@@ -74,7 +74,7 @@ function commitDomain(label:string,fn:(d:Domain)=>void,trackOnly=false,annotatio
 function invalidate(before:Domain,after:Domain){
  const frames=new Set<string>(),identities=new Set<string>();
  for(const id of new Set([...Object.keys(before.identities),...Object.keys(after.identities)]))if(!same(before.identities[id],after.identities[id]))identities.add(id);
- for(const o of Object.values(after.observations))if(identities.has(o.identity_uuid))o.review_state='draft';
+ for(const o of Object.values(after.observations))if(identities.has(o.identity_uuid)){o.review_state='draft';frames.add(o.video_id+':'+o.frame_index);}
  for(const id of new Set([...Object.keys(before.observations),...Object.keys(after.observations)])){
   const old=before.observations[id],o=after.observations[id];
   if(!same(old,o)){if(old)frames.add(old.video_id+':'+old.frame_index);if(o)frames.add(o.video_id+':'+o.frame_index);}

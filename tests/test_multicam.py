@@ -304,3 +304,42 @@ def test_delete_session_requires_current_confirmation_and_keeps_video_annotation
     with db.connect() as c:
         assert c.execute('SELECT COUNT(*) FROM camera_session_events WHERE session_id=?', (session['id'],)).fetchone()[0] == 0
         assert c.execute('SELECT COUNT(*) FROM camera_session_detached_assignments WHERE session_id=?', (session['id'],)).fetchone()[0] == 0
+
+
+@pytest.mark.parametrize('same_frame', [False, True])
+def test_merge_cannot_discard_a_shared_link_added_after_preview(cameras, same_frame):
+    pid, videos, tracks, _ = cameras
+    video = videos[0]['id']
+    target, segment, box = uid(), uid(), uid()
+    rows = [
+        ('identities', MODELS['identities'](id=target, person_id=2)),
+        ('segments', MODELS['segments'](id=segment, video_id=video, identity_uuid=target, start=0)),
+        ('observations', MODELS['observations'](id=box, video_id=video, identity_uuid=target, segment_id=segment,
+                                              frame_index=0 if same_frame else 1, person_ext=[2, 3, 80, 120])),
+    ]
+    db.apply(pid, Operation(id=uid(), base_revision=0, label='Create second track', changes=[
+        dict(collection=name, id=row.id, before=None, after=row.model_dump(mode='json')) for name, row in rows]))
+    project = db.snapshot(pid)
+    state = project['state']
+    changes = []
+    for name in ('observations', 'segments', 'identities'):
+        for key, row in state[name].items():
+            if row.get('identity_uuid', key) != tracks[0]:
+                continue
+            after = None
+            if name == 'observations' and not same_frame:
+                after = dict(row, identity_uuid=target, segment_id=segment)
+            changes.append(dict(collection=name, id=key, before=row, after=after))
+    if same_frame:
+        old = state['observations'][box]
+        changes.append(dict(collection='observations', id=box, before=old, after=dict(old, person_visible=[10, 10, 50, 100])))
+    op = Operation(id=uid(), base_revision=project['revision'], label='Merge tracks', changes=changes)
+    session = shared(cameras)
+    with pytest.raises(ValueError, match='Shared person'):
+        db.apply(pid, op)
+    assert db.snapshot(pid)['state'] == state
+    assert get_session(session['id']) == session
+    links = session['assignments'] + [dict(session['assignments'][0], identity_uuid=target)]
+    update_session(session['id'], writable(session, assignments=links))
+    db.apply(pid, op)
+    assert get_session(session['id'])['assignments'] == links[1:]

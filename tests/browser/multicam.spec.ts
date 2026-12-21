@@ -174,3 +174,36 @@ test('attributes on one camera track leave the second camera independent',async(
  await expect.poll(async()=>(await state(request,s)).state.identities[s.tracks[0]].attributes).toEqual({cap:{answer:{value:'yes'}}});
  expect((await state(request,s)).state.identities[s.tracks[1]].attributes).toBeUndefined();
 });
+
+test('split and merge in a camera keep the original shared link and protect against merging it away',async({page,request})=>{
+ const s=await setup(request,2,false);
+ await open(page,s);await person(page);
+ await page.getByRole('button',{name:'Draw person 1 here',exact:true}).click();
+ await draw(page,[100,80],[200,300]);
+ const canvas=page.getByTestId('canvas'),dialog=page.getByRole('dialog');
+ const go=async(frame:number)=>{
+  await page.getByLabel('Active camera frame',{exact:true}).fill(String(frame));
+  await expect(canvas).toHaveAttribute('data-frame',String(frame));
+ };
+ await go(10);await draw(page,[140,80],[240,300]);
+ const saved=async()=>expect(page.locator('.save-status')).toHaveText('Saved');
+ await saved();
+ const original=(await session(request,s)).assignments;
+ expect(original).toHaveLength(1);
+ const menu=async(name:string)=>{
+  const position=await canvas.evaluate(e=>({x:Number(e.getAttribute('data-offset-x'))+170*Number(e.getAttribute('data-scale')),y:Number(e.getAttribute('data-offset-y'))+180*Number(e.getAttribute('data-scale'))}));
+  await canvas.click({position,button:'right'});
+  await page.getByRole('menuitem',{name}).click();
+ };
+ await go(5);await menu('Split track');
+ await dialog.getByRole('button',{name:'Split track'}).click();await saved();
+ expect((await session(request,s)).assignments).toEqual(original);
+ expect(Object.keys((await state(request,s)).state.identities)).toHaveLength(2);
+ await menu('Merge tracks');
+ await expect(dialog.getByRole('alert')).toContainText('shared person');
+ await dialog.getByRole('button',{name:'Cancel'}).click();
+ await go(0);await menu('Merge tracks');
+ await dialog.getByRole('button',{name:'Merge tracks'}).click();await saved();
+ expect((await session(request,s)).assignments).toEqual(original);
+ expect(Object.keys((await state(request,s)).state.identities)).toEqual([original[0].identity_uuid]);
+});

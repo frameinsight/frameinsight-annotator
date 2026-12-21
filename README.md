@@ -33,6 +33,10 @@ Interpolation and background dimming are always on. The app fills between correc
 
 Read the [beginner guide](docs/USER_GUIDE.md) or [shortcut list](docs/SHORTCUTS.md). Every essential shortcut has an on-screen control.
 
+### Correct a track ID
+
+Right-click a box or its label, or select a track and use the icons beside **Tracks**. **Split track** starts a new ID at the chosen frame across all classes. **Merge tracks** combines a second track into the selected ID within the same video. Review the frame counts before confirming. Use **Ctrl+Z** to undo either action. [See examples and camera linking rules](docs/USER_GUIDE.md#split-or-merge-tracks).
+
 ### Describe tracked objects with attributes
 
 Open **New project** or **Project settings → Object types & attributes**. Use **Add object type** to create a category such as Vehicle, then **Add attribute** for each question. The same box classes remain available to all object types. Projects without object types keep the simple drawing workflow.

@@ -88,7 +88,7 @@ Opening existing work retains its legacy fields and edit history. An explicit cl
 
 `visibility_intervals`, `visible_boxes` and `extended_boxes` remain legacy compatibility fields; they do not describe arbitrary named classes. `summary.boxes` and `summary.boxes_by_class` cover all present channels. `box_type: "person_extended"` remains an alias of legacy `person_ext` in flat rows.
 
-The app can explicitly join old separate tracks using **I → Existing track ID → Save ID**, including the old extended-class conversion. It never guesses which objects match. Conflicting boxes of the same class on one frame are rejected without replacement; merging can be undone.
+Right-click a box and choose **Split track** to give all classes a new local ID from the selected frame onward. **Merge tracks** keeps the selected local ID and combines compatible classes and attributes. Resolve same-class boxes on the same frame before merging. Both actions support Undo. Re-export to include the updated IDs.
 
 ## Training and editable backups
 

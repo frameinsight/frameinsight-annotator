@@ -11,6 +11,7 @@ from fastapi import APIRouter, Query
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from . import db
+from .geometry import box_items
 from .schema import identity_video_scopes
 
 router = APIRouter()
@@ -222,13 +223,45 @@ def update_session(session_id, body):
         return _replace_session(connection, previous, value, 'edit')
 
 
-def prune_assignments(connection, project_id, state):
+def _merged_tracks(changes):
+    """Identify box transfers, including two classes combined on the same frame."""
+    removed = {c.id for c in changes if c.collection == 'identities' and c.after is None}
+    if not removed:
+        return set()
+    moved, deleted, expanded = set(), set(), {}
+    for change in changes:
+        if change.collection != 'observations' or not change.before:
+            continue
+        old, new = change.before, change.after
+        source = old['identity_uuid']
+        key = (old['video_id'], old['frame_index'])
+        if source in removed:
+            if new:
+                moved.add((key[0], source, new['identity_uuid']))
+            else:
+                deleted.add((key, source))
+        elif new and len(list(box_items(new))) > len(list(box_items(old))):
+            expanded[key] = new['identity_uuid']
+    moved.update((key[0], source, expanded[key]) for key, source in deleted if key in expanded)
+    return moved
+
+
+def prune_assignments(connection, project_id, state, *, changes=()):
     """Detach removed tracks and revive their mapping when annotation undo restores them."""
     sessions = list_sessions(project_id, connection)
     if not sessions:
         return
     scopes = identity_video_scopes(state)
+    # Session edits have their own revision. Check again in the annotation
+    # transaction in case another tab linked a track after the preview.
+    transfers = _merged_tracks(changes)
     for previous in sessions:
+        if transfers:
+            people_by_track = {(a['video_id'], a['identity_uuid']): a['person_uuid'] for a in previous['assignments']}
+            for video, source, target in transfers:
+                person = people_by_track.get((video, source))
+                if person and person != people_by_track.get((video, target)):
+                    raise ValueError('Shared person assignments changed. Resolve the camera links before merging tracks.')
         assignments = [a for a in previous['assignments']
                        if a['identity_uuid'] in state['identities']
                        and a['video_id'] in scopes.get(a['identity_uuid'], set())]

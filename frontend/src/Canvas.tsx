@@ -6,7 +6,7 @@ import {LABEL_HEIGHT,layoutLabels,hitLabel,type CanvasBadge} from './canvas-labe
 import {forwardRef,useEffect,useImperativeHandle,useLayoutEffect,useRef,useState,type ReactNode} from 'react';
 import {Stage,Layer,Image as KImage,Rect,Text,Group} from 'react-konva';
 import {ContextMenu} from 'radix-ui';
-import {MousePointer2,SquareDashed,Hand,Plus,Maximize,Undo2,Redo2,EyeOff,Focus,Trash2,Tags,Settings2,ChevronRight,Check,WandSparkles} from 'lucide-react';
+import {Merge,Scissors,MousePointer2,SquareDashed,Hand,Plus,Maximize,Undo2,Redo2,EyeOff,Focus,Trash2,Tags,Settings2,ChevronRight,Check,WandSparkles} from 'lucide-react';
 import {hitCanvasBox} from './canvas-hit';
 import {hasOpenOverlay} from './shortcut-guards';
 import {frameImageCache} from './frame-image-cache';
@@ -152,7 +152,7 @@ export const EditorCanvas=forwardRef<CanvasHandle,{proposals:Proposal[];showProp
   if(target&&!hits.some(h=>h.identity===target.identity&&h.geometry===target.geometry))hits.unshift(target);
   setMenuHits(hits);setMenuTarget(target);if(badge)selectLabel(badge);else if(hit)selectHit(hit);menuDialog.current=false;
  }
- function menuAction(action:string){if(!editable())return;finish();if(['id','copyClass','hiddenRange','restoreRange','canvasSettings','interpolateRange'].includes(action)){menuDialog.current=true;onAction?.(action);return;}const s=useStore.getState();if(action==='new'){if(onNewTrack)onNewTrack();else s.newPerson();setTool('draw');}else if(action==='copy')s.copyPrevious();else if(action==='hide')s.togglePersonVisibility(s.activeId);else if(action==='focus')s.focusPerson(s.activeId);else if(action==='delete')s.setBox(s.geometry,null);else if(action==='undo')s.undo();else if(action==='redo')s.redo();}
+ function menuAction(action:string){if(!editable())return;finish();if(['splitTrack','mergeTracks','id','copyClass','hiddenRange','restoreRange','canvasSettings','interpolateRange'].includes(action)){menuDialog.current=true;onAction?.(action);return;}const s=useStore.getState();if(action==='new'){if(onNewTrack)onNewTrack();else s.newPerson();setTool('draw');}else if(action==='copy')s.copyPrevious();else if(action==='hide')s.togglePersonVisibility(s.activeId);else if(action==='focus')s.focusPerson(s.activeId);else if(action==='delete')s.setBox(s.geometry,null);else if(action==='undo')s.undo();else if(action==='redo')s.redo();}
  const menuPerson=project?.state.identities[menuTarget?.identity||''];
  const menuIdentity=menuTarget?.identity||activeId,menuGeometry=menuTarget?.geometry||geometry;
  const previous=menuIdentity&&currentObservation(project,videoId,frame-1,menuIdentity);
@@ -207,6 +207,8 @@ export const EditorCanvas=forwardRef<CanvasHandle,{proposals:Proposal[];showProp
   {menuTarget&&<>
    {item('Change ID or class…',<Tags/>,()=>menuAction('id'),!onAction,'I')}
    {onAssignPerson&&item('Assign to shared person…',<Tags/>,()=>{finish();menuDialog.current=true;onAssignPerson();})}
+   {item('Split track…',<Scissors/>,()=>menuAction('splitTrack'),!onAction)}
+   {item('Merge tracks…',<Merge/>,()=>menuAction('mergeTracks'),!onAction)}
    {item('Copy to class…',<CopyToClassIcon/>,()=>menuAction('copyClass'),!onAction)}
    {item('Copy previous box',<CopyPreviousBoxIcon/>,()=>menuAction('copy'),!canCopyPrevious,'C')}
    <ContextMenu.Separator className="canvas-menu-separator"/>

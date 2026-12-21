@@ -392,3 +392,77 @@ test('separate videos restart at ID 1 and retain independent annotations through
   expect(Object.keys(doc.videos)).toEqual([current]);
  }
 });
+
+test('split and merge tracks from the box menu and panel with exact undo, redo and reload',async({page,request},testInfo)=>{
+ const canvas=page.getByTestId('canvas'),dialog=page.getByRole('dialog');
+ const button=(name:string)=>page.getByRole('button',{name,exact:true});
+ await canvas.press('n');await drag(page,[100,80],[200,300]);
+ await page.getByLabel('Go to frame').fill('10');await ready(page,10);await drag(page,[200,80],[300,300]);
+ await copyTo(page,'person_extended');await saved(page);
+ const original=(await state(request)).state;
+ await page.getByLabel('Go to frame').fill('5');await ready(page,5);
+ const point=await canvas.evaluate(e=>({x:Number(e.getAttribute('data-offset-x'))+200*Number(e.getAttribute('data-scale')),y:Number(e.getAttribute('data-offset-y'))+190*Number(e.getAttribute('data-scale'))}));
+ await canvas.click({position:point,button:'right'});
+ await page.getByRole('menuitem',{name:/Split track/}).click();
+ await expect(dialog).toContainText('Track 2 gets 6 frames');
+ await page.screenshot({path:testInfo.outputPath('split.png')});
+ await dialog.getByRole('button',{name:'Split track'}).click();await saved(page);
+ const split=await state(request);
+ expect(Object.keys(split.state.identities)).toHaveLength(2);
+ for(const o of obs(split)){
+  expect(split.state.identities[o.identity_uuid].person_id).toBe(o.frame_index<5?1:2);
+  expect(o.boxes).toEqual(original.observations[o.id].boxes);
+ }
+ await canvas.press('Control+z');await saved(page);expect((await state(request)).state).toEqual(original);
+ await canvas.press('Control+Shift+z');await saved(page);expect((await state(request)).state).toEqual(split.state);
+ await button('Select Track 1').click();await button('Merge tracks').click();
+ await expect(dialog).toContainText('combined track has boxes on 11 frames');
+ await page.screenshot({path:testInfo.outputPath('merge.png')});
+ await dialog.getByRole('button',{name:'Merge tracks'}).click();await saved(page);
+ const merged=await state(request);
+ expect(Object.keys(merged.state.identities)).toEqual(Object.keys(original.identities));
+ expect(obs(merged)).toHaveLength(11);
+ for(const o of obs(merged))expect(o.boxes).toEqual(original.observations[o.id].boxes);
+ await canvas.press('Control+z');await saved(page);expect((await state(request)).state).toEqual(split.state);
+ await canvas.press('Control+Shift+z');await saved(page);expect((await state(request)).state).toEqual(merged.state);
+ await reopen(page);await ready(page,5);expect((await state(request)).state).toEqual(merged.state);
+ await validatedExport(request);
+});
+
+test('split and merge previews reject empty halves and duplicate boxes without saving',async({page,request})=>{
+ const canvas=page.getByTestId('canvas'),dialog=page.getByRole('dialog');
+ await canvas.press('n');await drag(page,[100,80],[200,300]);
+ await canvas.press('n');await drag(page,[300,80],[400,300]);await saved(page);
+ const before=await state(request);
+ for(const name of ['Split track','Merge tracks']){
+  await page.getByRole('button',{name,exact:true}).click();
+  await expect(dialog.getByRole('alert')).toContainText(name==='Split track'?'Choose a frame':'frame 0');
+  await expect(dialog.getByRole('button',{name})).toBeDisabled();
+  await dialog.getByRole('button',{name:'Cancel'}).click();
+ }
+ expect((await state(request)).revision).toEqual(before.revision);
+});
+
+test('merge picker keeps the selected ID and leaves unrelated tracks alone',async({page,request})=>{
+ const canvas=page.getByTestId('canvas'),dialog=page.getByRole('dialog');
+ await canvas.press('n');await drag(page,[100,80],[200,300]);
+ await canvas.press('n');await drag(page,[300,80],[400,300]);
+ await page.getByLabel('Go to frame').fill('10');await ready(page,10);
+ await canvas.press('n');await drag(page,[120,80],[220,300]);await saved(page);
+ const before=await state(request);
+ const ids=Object.values(before.state.identities) as any[];
+ const kept=ids.find(t=>t.person_id===1).id,unrelated=ids.find(t=>t.person_id===2).id;
+ await page.getByRole('button',{name:'Select Track 1',exact:true}).click();
+ await page.getByRole('button',{name:'Merge tracks',exact:true}).click();
+ const submit=dialog.getByRole('button',{name:'Merge tracks'});
+ await expect(submit).toBeDisabled();
+ await selectOption(page,'Track to merge',/Track 2 .*Frame 0/);
+ await expect(dialog.getByRole('alert')).toContainText('frame 0');
+ await selectOption(page,'Track to merge',/Track 3 .*Frame 10/);
+ await submit.click();await saved(page);
+ const after=await state(request);
+ expect(after.state.identities[unrelated]).toEqual(before.state.identities[unrelated]);
+ expect(obs(after).filter(o=>o.identity_uuid===unrelated)).toEqual(obs(before).filter(o=>o.identity_uuid===unrelated));
+ expect(obs(after).filter(o=>o.identity_uuid===kept).map(o=>o.frame_index).sort((a,b)=>a-b)).toEqual([0,10]);
+ expect(Object.keys(after.state.identities)).toHaveLength(2);
+});

@@ -23,7 +23,14 @@ You can also choose **Edit project & classes** on the **Validate & export** page
 
 **I → Save ID** can change the ID, class name or color of the selected class track. Changing its class here **reassigns its existing boxes**. To add a second class while keeping the first, close the dialog and choose the second class in the bar instead.
 
-Tracks cannot be joined or merged. To add a class to an existing object, select its track and choose the class in the class bar. Changing an ID to one already used by another track is rejected.
+## Split or merge tracks
+
+Right-click a box or its label. In the single-video editor you can also select a track and use the scissors or merge icon beside **Tracks**.
+
+- **Split track** when one ID accidentally follows two objects. If the second object first appears on frame 120, set the first frame to **120**. Frames through 119 keep the original ID. All classes from frame 120 onward move to a new ID. Check the copied track answers, especially if the objects differ.
+- **Merge tracks** when the same object has two IDs. Select the ID you want to keep, choose **Merge tracks**, then pick the other track. Check the frame counts and confirm. The app keeps existing boxes and leaves gaps empty. A class can have only one box per frame, so resolve duplicates or conflicting answers first.
+
+Both actions save automatically. Press **Ctrl+Z** once to undo. In a camera session, these actions affect only the active video. A new split track starts unlinked. Assign it to a shared person if appropriate. When merging, keep the linked track or resolve conflicting shared assignments first.
 
 ## Copy a class across the video
 
