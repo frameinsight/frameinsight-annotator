@@ -100,7 +100,16 @@ def export_project(pid, settings, jid):
             project = get_state(connection, pid)
             if settings['format'] == 'native' and any(video.get('status') != 'ready' or not video.get('source_hash') for video in project['videos'].values()):
                 raise ValueError('Finish preparing every video, or remove unavailable videos, before creating a project backup.')
+            if settings['format'] in ('dual_class','full_only','visible_only','mot'):
+                for video in project['videos'].values():
+                    key=video.get('source_hash')
+                    registered=connection.execute("SELECT partition,origin FROM lab_sources WHERE hash=?",(key,)).fetchone()
+                    if (registered and tuple(registered)!=('train','original')) or connection.execute('SELECT 1 FROM lab_lineage WHERE hash=?',(key,)).fetchone():
+                        raise ValueError('A benchmark source cannot be exported as training data.')
             native = native_manifest(project)
+            if settings['format'] == 'native':
+                from .benchmarks.storage import archive
+                native['workspaces'] = archive(connection, pid)
         eid = str(uuid.uuid4()); path = DATA / 'exports' / f'{eid}.zip'
         profile = settings['format']; exclusions = []; included = 0
         if profile in ('dual_class', 'full_only', 'visible_only', 'mot') and any(v.get('frame_cache_status') in ('cleared','rebuilding','failed') for v in project['videos'].values()):

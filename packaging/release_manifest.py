@@ -34,6 +34,9 @@ def write_manifest(directory, version):
     manifest.write_text(json.dumps(result, indent=2) + '\n', encoding='utf-8')
     checksums = ''.join(f"{asset['sha256']}  {asset['name']}\n" for asset in assets)
     checksums += hashlib.sha256(manifest.read_bytes()).hexdigest() + '  release-manifest.json\n'
+    practice = directory / 'practice-project.zip'
+    if practice.is_file():
+        checksums += hashlib.sha256(practice.read_bytes()).hexdigest() + '  practice-project.zip\n'
     sources = directory / f'frameinsight-{version}-third-party-sources.tar.gz'
     if sources.is_file() and not sources.is_symlink():
         checksums += hashlib.sha256(sources.read_bytes()).hexdigest() + '  ' + sources.name + '\n'

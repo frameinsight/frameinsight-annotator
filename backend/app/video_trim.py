@@ -229,6 +229,10 @@ def render_video(jid):
             if actual!=expected or count!=job['total']:raise ValueError('Output frame verification failed. The original video is unchanged.')
             duration=check.streams.video[0].duration*check.streams.video[0].time_base
             if abs(duration-cursor*tb)>check.streams.video[0].time_base:raise ValueError('Output duration verification failed.')
+        from .video import sha256
+        parent_hash,result_hash=sha256(Path(scan["source"])),sha256(partial)
+        with db.transaction() as c:
+            c.execute("INSERT OR IGNORE INTO lab_lineage VALUES(?,?,?)",(result_hash,parent_hash,json.dumps(job["sections"])))
         os.replace(partial,path)
         if not cancelled(jid):db.job_update(jid,status='completed',progress=count,frame_count=count,duration_seconds=float(cursor*tb),audio_included=audio_end>0,download_url=f'/api/video-trims/{jid}/download',preview_url=f'/api/video-trims/{jid}/video')
     except Exception as e:

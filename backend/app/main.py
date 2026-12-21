@@ -52,6 +52,10 @@ async def lifespan(app):
     yield
     worker.stop()
 app=FastAPI(title='Frameinsight',version=APP_VERSION,lifespan=lifespan)
+from .benchmarks.api import router as lab_router
+app.include_router(lab_router)
+from .datasets.api import router as dataset_router
+app.include_router(dataset_router)
 app.include_router(updates_router)
 app.include_router(video_trim_router)
 app.include_router(multicam_router)

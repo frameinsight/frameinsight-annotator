@@ -1,3 +1,6 @@
+import {Suspense,lazy} from 'react';
+import {ChartNoAxesCombined,Database} from 'lucide-react';
+const Lab=lazy(()=>import('./benchmarks/Lab'));
 import {AttributeBuilder} from './AttributeBuilder';
 import type {ObjectType} from './attribute-types';
 import {Textarea} from './components/ui/textarea';
@@ -47,6 +50,7 @@ function lastPosition(videos: LibraryVideo[]) {
 }
 
 export function VideoLibrary({onOpen, onNew, selectedProject, onSelectProject, onNewProject, onSettings, onTrim, onOpenSession}: {onOpen: (p: string, v: string) => Promise<void>; onNew: () => void; selectedProject:string|null; onSelectProject:(id:string|null)=>void; onNewProject:()=>void;onSettings:(id:string)=>void;onTrim:()=>void;onOpenSession?:(session:CameraSession)=>Promise<void>}) {
+  const [lab,setLab]=useState<'bench'|'data'|null>(null);
   const [projects,setProjects]=useState<{id:string;name:string;classes:string[]|string}[]>([]);
   const [frameCaches,setFrameCaches]=useState<Record<string,FrameCache>>({});
   const [cacheSelection,setCacheSelection]=useState<string[]>([]);
@@ -170,6 +174,7 @@ export function VideoLibrary({onOpen, onNew, selectedProject, onSelectProject, o
       setDeletingProject({...target, conflict, error: conflict ? 'This project changed or is busy. Reload the deletion details and confirm again when its current work has finished.' : message(error)});
     } finally {setBusy('');}
   }
+  if(lab&&selectedProject)return <Suspense fallback={<p>Loading workspace…</p>}><Lab mode={lab} pid={selectedProject} videos={projectVideos.filter(v=>v.status==='ready')} back={()=>setLab(null)}/></Suspense>
   return (
     <main className="video-library">
       <div className="library-heading">
@@ -186,6 +191,7 @@ export function VideoLibrary({onOpen, onNew, selectedProject, onSelectProject, o
           <CardFooter className="mt-auto px-4"><Button variant="outline" size="sm" data-testid={'open-project-'+p.id} onClick={()=>{setQuery('');onSelectProject(p.id)}}>Open project<ChevronRight size={14}/></Button><Button variant="ghost" size="icon-sm" className="ml-auto" aria-label={'Edit project '+p.name} title="Project settings" onClick={()=>onSettings(p.id)}><Settings2 size={16}/></Button><Button variant="ghost" size="icon-sm" aria-label={'Delete project '+p.name} title="Delete project" disabled={!!busy} onClick={()=>void prepareProjectDeletion(p)}><Trash2 size={16}/></Button></CardFooter>
         </Card>})}</div>{!loading&&projects.length>0&&!projects.some(p=>p.name.toLowerCase().includes(query.toLowerCase()))&&<p className="library-no-results">No projects match this search.</p>}{!loading&&!projects.length&&<div className="library-empty"><FolderOpen size={35}/><h2>Create your first project</h2><p>For example, Person detection or Mobile detection. Add videos inside it.</p><Button onClick={onNewProject}><Plus size={16}/>New project</Button></div>}</>}
         {selectedProject&&<>
+        <div className="flex flex-wrap gap-2 mb-5"><Button size="sm" variant="outline" onClick={()=>setLab('bench')}><ChartNoAxesCombined size={15}/>Feature Benchmark</Button><Button size="sm" variant="outline" onClick={()=>setLab('data')}><Database size={15}/>Dataset Builder</Button></div>
         {cacheNotice&&<p role="status" className="mb-4 text-sm text-muted-foreground">{cacheNotice}</p>}
         {onOpenSession && <section aria-labelledby="camera-sessions-heading" className="mb-7">
           <div className="mb-3 flex items-center justify-between gap-3"><h2 id="camera-sessions-heading" className="text-sm font-medium">Camera sessions</h2><span className="text-xs text-muted-foreground">Linked recordings with shared identities</span></div>

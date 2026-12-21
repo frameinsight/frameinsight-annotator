@@ -56,6 +56,8 @@ def delete_project(pid, base_revision):
             connection.execute(f'DELETE FROM {table} WHERE project_id=?', (pid,))
         if connection.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='restored_history'").fetchone():
             connection.execute('DELETE FROM restored_history WHERE project_id=?', (pid,))
+        for item in connection.execute('SELECT hash FROM lab_images WHERE pid=? AND hash NOT IN (SELECT hash FROM lab_images WHERE pid<>?)',(pid,pid)):
+            files.append((DATA/'lab-images'/(item[0]+'.png'),DATA/'lab-images'))
         connection.execute('DELETE FROM projects WHERE id=?', (pid,))
 
     warning = None

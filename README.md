@@ -8,6 +8,8 @@
 
 Frameinsight is a local video annotation app for detection and tracking datasets. Draw a box, skip ahead, and adjust it; editable interpolation fills the frames between your corrections. One tracked object can have any number of named box classes, each with independent geometry. Manual annotation works offline without a GPU or model downloads.
 
+Open a project to use [Feature Benchmark and Dataset Builder](docs/benchmark/README.md). Practice with a synthetic one-minute recording, exchange human reviews offline, score predictions and export reviewed training examples.
+
 ## Download and install
 
 | Platform | Download | Installation |

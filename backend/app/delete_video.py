@@ -17,6 +17,9 @@ def delete_video(vid):
         jobs = [json.loads(r['data']) for r in c.execute('SELECT data FROM jobs WHERE project_id=?', (pid,))]
         if video.get('status') == 'indexing' or any(j.get('status') in ('queued', 'running') for j in jobs):
             raise HTTPException(409, 'Wait for video processing or exports to finish, then delete the video.')
+        used = c.execute('SELECT count(*) FROM lab_tasks WHERE vid=?',(vid,)).fetchone()[0]
+        if used:
+            raise ValueError(f'This recording has {used} benchmark assignments. Keep the video or remove the project after backing up.')
         project = db.get_state(c, pid)
         state = project['state']
         removed_people = set()

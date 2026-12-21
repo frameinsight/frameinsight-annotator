@@ -1,0 +1,309 @@
+.lab {
+  position: fixed;
+  inset: 0;
+  z-index: 35;
+  background: #101212;
+  color: #eff3f1;
+  font:
+    14px/1.5 Inter,
+    system-ui,
+    sans-serif;
+  overflow: auto;
+  color-scheme: dark;
+}
+.lab header,
+.lab nav,
+.ltools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.lab header {
+  padding: 12px 20px;
+  border-bottom: 1px solid #303434;
+  background: #191b1b;
+}
+.lab header h2 {
+  margin-right: 10px;
+}
+.lab h2 {
+  font-size: 17px;
+  font-weight: 650;
+  letter-spacing: -0.025em;
+}
+.lab h3,
+.lab summary {
+  font-weight: 600;
+  font-size: 14px;
+}
+.lab summary {
+  cursor: pointer;
+}
+.lab small,
+.lab p,
+.lab header span {
+  color: #adb8b5;
+  overflow-wrap: anywhere;
+  display: block;
+  font-size: 13px;
+}
+.lab input,
+.lab select,
+.lab textarea,
+.lab button,
+.lab a {
+  display: inline-flex;
+  background: #252828;
+  border: 1px solid #3b4040;
+  color: inherit;
+  padding: 7px 11px;
+  min-height: 34px;
+  border-radius: 10px;
+  max-width: 100%;
+  align-items: center;
+  gap: 6px;
+  line-height: 1.35;
+  font-size: 13px;
+}
+.lab button,
+.lab a {
+  cursor: pointer;
+  font-weight: 550;
+  justify-content: center;
+}
+.lab button svg,
+.lab a svg {
+  width: 16px;
+  height: 16px;
+}
+.lab input[type='checkbox'] {
+  min-height: auto;
+}
+.lab button:hover,
+.lab a:hover {
+  background: #373b3b;
+}
+.lab button.primary {
+  background: #8af2ce;
+  border-color: #8af2ce;
+  color: #10291f;
+}
+.lab button.picked {
+  background: #20483a;
+  border-color: #61c5a1;
+}
+.lab :disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.lab input,
+.lab textarea,
+.lab select {
+  width: 100%;
+  background: #171919;
+}
+.lab nav input,
+.lab nav select {
+  width: auto;
+}
+.lab nav input[type='number'] {
+  width: 94px;
+}
+.lab label {
+  display: block;
+  font-size: 13px;
+  color: #c9d2ce;
+}
+.lab label:first-letter {
+  text-transform: uppercase;
+}
+.lab label > * {
+  margin-top: 5px;
+}
+.lab input[type='checkbox'] {
+  width: auto;
+}
+.lab textarea {
+  min-height: 78px;
+}
+.lhome {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  gap: 30px;
+  max-width: 1170px;
+  margin: 35px auto;
+  padding: 0 25px;
+}
+.lhome > section {
+  min-width: 0;
+}
+.lcard,
+.lab button.litem {
+  background: #1a1d1c;
+  border-radius: 16px;
+  border: 1px solid #333937;
+  padding: 20px;
+  min-width: 0;
+}
+.lab button.litem {
+  display: block;
+  text-align: left;
+  margin: 12px 0;
+  width: 100%;
+  overflow-wrap: anywhere;
+}
+.lcard > * + *,
+.lab aside > * + *,
+.lab fieldset > * + *,
+.lab details > * + * {
+  margin-top: 12px;
+}
+.lfields,
+.lmetrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 12px;
+}
+.lmetrics {
+  font-size: 12px;
+  gap: 6px;
+}
+.lab.work,
+.lmain {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+}
+.lbody {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(345px, 31vw, 480px);
+  flex: 1;
+  min-height: 0;
+}
+.lab aside {
+  background: #191b1b;
+  overflow: auto;
+  border-left: 1px solid #303434;
+  padding: 16px;
+  min-width: 0;
+}
+.lmain nav {
+  padding: 10px 16px;
+  justify-content: center;
+  max-height: 115px;
+  overflow: auto;
+}
+.lstage {
+  container-type: size;
+  min-height: 0;
+  flex: 1;
+  display: grid;
+  place-items: center;
+  position: relative;
+  background: #080909;
+  overflow: hidden;
+}
+.lstage canvas,
+.lstage svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+.lstage svg {
+  cursor: crosshair;
+}
+.ltools {
+  position: absolute;
+  top: 10px;
+  left: 12px;
+  z-index: 2;
+}
+.ltools small {
+  color: white;
+  text-shadow: 0 1px 2px #000;
+}
+.ltrack {
+  position: relative;
+  height: 29px;
+  margin: 18px 16px 4px;
+  background: #313635;
+}
+.ltrack i {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  opacity: 0.87;
+}
+.ltrack input[type='range'] {
+  appearance: none;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  padding: 0;
+  background: transparent;
+  cursor: pointer;
+  border: 0;
+}
+.ltrack input::-webkit-slider-thumb {
+  appearance: none;
+  background: white;
+  height: 37px;
+  width: 5px;
+  box-shadow: 0 0 3px black;
+}
+.lab [role='alert'] {
+  color: #ffbaa1;
+  background: #482922;
+  padding: 10px;
+  max-height: 135px;
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+.lmark {
+  padding: 9px 0;
+  border-top: 1px solid #353838;
+}
+.lmark nav {
+  gap: 4px;
+}
+.lmark button,
+.lmark select {
+  padding: 5px 7px;
+}
+@media (max-width: 780px) {
+  .lhome,
+  .lbody {
+    display: block;
+    overflow: auto;
+  }
+  .lmain {
+    height: 68vh;
+  }
+}
+.lab .lmark small select {
+  width: auto;
+  min-height: 24px;
+  padding: 2px 6px;
+  margin-top: 4px;
+}
+.lab fieldset > button + button {
+  margin-left: 5px;
+}
+.lab .lstage div:has(canvas) {
+  position: relative;
+}
+.lab nav label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.lab nav label input,
+.lab nav label select {
+  margin: 0;
+}

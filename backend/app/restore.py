@@ -91,6 +91,8 @@ def restore_archive(path, jid):
                     p['original_proposal_id']=old_id
                     c.execute('INSERT INTO proposals VALUES(?,?,?,?,?)',(p['id'],p['video_id'],p['frame_index'],p['cache_key'],json.dumps(p)))
                 restore_camera_sessions(c, pid, sessions, mapping)
+                from .benchmarks.storage import restore
+                restore(c,pid,mapping,original.get('workspaces'))
             db.job_update(jid,status='completed',restored_project_id=pid,progress=1,total=1)
     except Exception as e:db.job_update(jid,status='failed',error=str(e))
 

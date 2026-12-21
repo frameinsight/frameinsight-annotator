@@ -44,6 +44,8 @@ def transaction():
         finally: c.close()
 
 def init():
+    from .benchmarks.storage import migrate, install
+    migrate()
     with transaction() as c:
         c.executescript('''
         CREATE TABLE IF NOT EXISTS migrations(version INTEGER PRIMARY KEY, applied_at TEXT NOT NULL);
@@ -89,6 +91,9 @@ def init():
                     c.executemany('INSERT OR IGNORE INTO proposal_frames VALUES(?,?,?)', ((job['video_id'], job['cache_key'], n) for n in range(job['total'])))
             c.execute('INSERT INTO migrations VALUES(3,?)', (now(),))
 
+    with transaction() as c:
+        install(c)
+
 def get_state(c, pid):
     p = c.execute('SELECT * FROM projects WHERE id=?', (pid,)).fetchone()
     if not p: raise KeyError('Project not found')
@@ -122,6 +127,8 @@ def apply(pid, operation: Operation):
         project = get_state(c, pid)
         if operation.base_revision != project['revision']: raise Conflict(project['revision'])
         state = project['state']
+        from .benchmarks.storage import check_references
+        check_references(c,pid,operation.changes)
         compensating = False
         if operation.compensates:
             row = c.execute('SELECT data FROM operations WHERE id=? AND project_id=?', (operation.compensates, pid)).fetchone()

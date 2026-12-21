@@ -1,5 +1,6 @@
 """Sequential decode ledger + lossless PNG cache. No timestamp-based approximate seeks."""
 import hashlib
+import shutil
 import json
 import os
 import uuid
@@ -52,6 +53,9 @@ def index_video(vid, source, target, jid):
         with av.open(str(target)) as container:
             stream = container.streams.video[0]
             width, height = stream.codec_context.width, stream.codec_context.height
+            frames_estimate = stream.frames or (round(stream.duration * stream.time_base * stream.average_rate) if stream.duration and stream.average_rate else 0)
+            estimate = width * height * frames_estimate * 3
+            job_update(jid, estimated_raw_bytes=estimate, free_bytes=shutil.disk_usage(cache).free)
             update_video(vid, width=width, height=height, nominal_fps=float(stream.average_rate or 0), stream_index=stream.index, source_hash=digest)
             count = 0
             cache_bytes = 0
@@ -73,7 +77,11 @@ def index_video(vid, source, target, jid):
             for i, frame in enumerate(container.decode(stream)):
                 if i % 20 == 0 and job_get(jid)['status'] == 'cancelled':
                     flush()
-                    update_video(vid, status='cancelled'); return
+                    update_video(vid, status='cancelled')
+                    shutil.rmtree(cache,ignore_errors=True)
+                    return
+                if i % 32 == 0 and shutil.disk_usage(cache).free < max(128*1024**2, width*height*4):
+                    raise ValueError('Low disk space. Clear unused frame caches or use a shorter clip.')
                 if frame.width != width or frame.height != height: raise ValueError('Video changes dimensions mid-stream; split it into constant-size clips first')
                 path = cache / f'{i:08d}.png'
                 tmp = path.with_suffix('.tmp')

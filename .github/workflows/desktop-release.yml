@@ -55,6 +55,13 @@ jobs:
       - run: npm --prefix frontend test
       - run: npm --prefix frontend run build
       - run: python -m pytest tests -q
+      - name: Build synthetic practice backup
+        run: python packaging/benchmark_practice.py "$RUNNER_TEMP/practice"
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: release-practice
+          path: ${{ runner.temp }}/practice/practice-project.zip
+          if-no-files-found: error
       - name: Browser prerequisites
         working-directory: frontend
         run: npx playwright install --with-deps chrome

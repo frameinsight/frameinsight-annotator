@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.14.0
+
+Feature Benchmark adds crossings, sampled counts, intervals, independent reviews and scoring. Dataset Builder adds image and video sample review with source restrictions. See the [operator guide](docs/benchmark/README.md).
+
 ## 3.13.0
 
 Split a track at a chosen frame or merge two tracks in the same video. Preview affected frames, check for conflicting annotations and undo either action in one step. See the [release notes](docs/releases/v3.13.0.md).
