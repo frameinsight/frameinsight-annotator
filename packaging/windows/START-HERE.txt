@@ -1,11 +1,11 @@
-FRAMEINSIGHT 3.12.0 — WINDOWS 11 (64-bit)
+FRAMEINSIGHT 3.13.0 — WINDOWS 11 (64-bit)
 
 INSTALL AND OPEN
 1. Download Window_setup.exe from the official Frameinsight release:
    https://github.com/frameinsight/frameinsight-annotator/releases/latest
 2. Open Window_setup.exe and follow the installer.
 3. Double-click Frameinsight on your desktop. Your normal browser opens.
-4. Check that the app says LOCAL · 3.12.0.
+4. Check that the app says LOCAL · 3.13.0.
 
 No terminal, Python, Node or GPU setup is needed. Annotation works offline;
 internet is needed for checking and downloading updates.
@@ -17,7 +17,7 @@ YOUR FIRST ANNOTATION
 3. Once the video is ready, choose a class, press N and drag a box around
    one object (for example, a person).
 4. Each new track gets its own ID. Press I to change its ID, class or color.
-   Select an existing ID when continuing an object already annotated.
+   To continue an existing track, select it in the Tracks panel.
 5. Keep that object and class selected. Move a few frames forward, then
    move or resize its box. Frames between corrections fill automatically.
 6. Go back and check those in-between frames. Correct any inaccurate box.
@@ -121,3 +121,10 @@ Prepare a shorter video: choose Trim sections on the homepage. Play and press C
 to cut. Select a section and press Delete to remove it; Ctrl+Z undoes an edit.
 Choose Combine & save video, download the MP4, then upload it using New video.
 Trimming keeps the original width and height; the original file stays intact.
+
+
+CORRECT TRACK IDs
+Right-click a box or its label to split or merge tracks.
+- Split track starts a new ID at the frame you choose, across all classes.
+- Merge tracks keeps the selected ID. Choose the other track and confirm.
+Check the frame counts before saving. Press Ctrl+Z to undo either action.

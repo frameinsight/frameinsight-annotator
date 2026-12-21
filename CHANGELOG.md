@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.13.0
+
+Split a track at a chosen frame or merge two tracks in the same video. Preview affected frames, check for conflicting annotations and undo either action in one step. See the [release notes](docs/releases/v3.13.0.md).
+
 ## 3.12.0
 
 Configure object types, conditional attributes, timed answers and required fields. The editor, validation and native JSON exchange now support this optional workflow. See the [release notes](docs/releases/v3.12.0.md).
