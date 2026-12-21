@@ -33,6 +33,22 @@ Interpolation and background dimming are always on. The app fills between correc
 
 Read the [beginner guide](docs/USER_GUIDE.md) or [shortcut list](docs/SHORTCUTS.md). Every essential shortcut has an on-screen control.
 
+### Describe tracked objects with attributes
+
+Open **New project** or **Project settings → Object types & attributes**. Use **Add object type** to create a category such as Vehicle, then **Add attribute** for each question. The same box classes remain available to all object types. Projects without object types keep the simple drawing workflow.
+
+For a black-cap dataset, choose **Use person template**. Keep the Person box to locate the wearer. Add a separate Cap box class only if you also need the cap’s own location.
+
+1. Press **N**, draw a box and select **Attributes** on the right. **A** switches panels in the single-video editor. New tracks automatically use the only configured type. For multiple types or existing tracks, choose one in the panel.
+2. On the first applicable frame, choose **Wearing cap → Yes → Black**. At the frame where the cap comes off, choose **No**. The color question disappears. Click a numbered diamond to revisit a change.
+3. Use **Entire track** for a stable answer, **From this frame** for a value that lasts until another change, or **This frame only** for a single observation. **Clear** leaves the answer blank. The curved arrow removes a timed change and restores the previous value.
+4. Use **Unknown** when you cannot tell, and **N/A** when a question does not apply. Both count as deliberate answers. Leave verified gender unknown unless verified information is available. Apparent age is an estimate. Ranges include both endpoints, so use 11–17 and 18–29 to avoid overlap.
+5. Click **Next incomplete** to find a missing type or required answer. **Finish** checks only frames with a box. Optional questions can stay blank. In camera sessions, answers apply to the selected camera’s local track.
+
+Choose **Single choice**, **Multiple choice**, **Yes / No**, **Color**, **Numeric ranges**, **Number** or **Text** for each field. To make a follow-up conditional, choose an earlier single-answer question and a matching value. You can rename fields and options without losing answers. Clear affected answers before removing options or changing a field’s timing or type. Changing a track’s object type asks before clearing its answers and keeps its boxes.
+
+Use [Frameinsight JSON](docs/ANNOTATION_JSON.md#object-types-and-attributes) to share this work with another annotator using 3.12.0 or newer.
+
 ### Rename a project or its classes
 
 Open **Project settings** from a project card or the project's video library. In the annotation editor, use the settings icon beside **New video**, or **Edit classes** above the canvas. Change the project name or class names and click **Save changes**. You can also add classes here.

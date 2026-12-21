@@ -1,3 +1,5 @@
+import {AttributeBuilder} from './AttributeBuilder';
+import type {ObjectType} from './attribute-types';
 import {Textarea} from './components/ui/textarea';
 import {Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter} from './components/ui/card';
 import {useEffect, useMemo, useRef, useState} from 'react';
@@ -290,10 +292,11 @@ export function VideoLibrary({onOpen, onNew, selectedProject, onSelectProject, o
 }
 
 export function NewProject({onCreated,onBusy}:{onCreated:(id:string)=>void;onBusy:(busy:boolean)=>void}) {
+ const [types,setTypes]=useState<ObjectType[]>([]);
  const [name,setName]=useState(''),[classes,setClasses]=useState('Person'),[error,setError]=useState(''),[busy,setBusy]=useState(false);
- return <form onSubmit={async e=>{e.preventDefault();setError('');setBusy(true);onBusy(true);try{const names=classes.split('\n').map(c=>c.trim()).filter(Boolean);if(!name.trim()||!names.length)throw new Error('Enter a project name and at least one class.');const p=await post('/projects',{name:name.trim(),classes:names});onCreated(p.id);}catch(e){setError(message(e))}finally{setBusy(false);onBusy(false)}}}>
+ return <form onSubmit={async e=>{e.preventDefault();setError('');setBusy(true);onBusy(true);try{const names=classes.split('\n').map(c=>c.trim()).filter(Boolean);if(!name.trim()||!names.length)throw new Error('Enter a project name and at least one class.');const p=await post('/projects',{name:name.trim(),classes:names,object_types:types});onCreated(p.id);}catch(e){setError(message(e))}finally{setBusy(false);onBusy(false)}}}>
  <label>Project name<Input autoFocus required maxLength={150} placeholder="Person detection" value={name} onChange={e=>setName(e.target.value)}/></label>
- <label>Class names — one per line<Textarea aria-label="Project classes" rows={4} required value={classes} onChange={e=>setClasses(e.target.value)}/></label><p className="form-help">All videos in this project use these classes, in this order. You can add more later.</p>{error&&<p role="alert" className="error">{error}</p>}<Button type="submit" className="primary" disabled={busy}>Create project</Button></form>;
+ <label>Class names — one per line<Textarea aria-label="Project classes" rows={4} required value={classes} onChange={e=>setClasses(e.target.value)}/></label><p className="form-help">All videos in this project use these classes, in this order. You can add more later.</p><AttributeBuilder value={types} onChange={setTypes} disabled={busy}/>{error&&<p role="alert" className="error">{error}</p>}<Button type="submit" className="primary" disabled={busy}>Create project</Button></form>;
 }
 
 export function NewVideo({projectId,onCreated,onBusy}:{projectId:string;onCreated:(p:string,v:string)=>Promise<void>;onBusy:(busy:boolean)=>void}){

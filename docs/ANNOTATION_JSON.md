@@ -97,3 +97,35 @@ Use current `annotation_index`, not historical coordinates in `operations`, for 
 `videos` includes names, hashes and local path metadata, without binary footage. `frames` preserves source PTS/time bases/times. `state` includes current saved entities. Normal delivery omits `operations`, `restored_history`, `project_settings_history`, and unused detector data. Older v2/v3 files may contain these fields; `operations` records before/after edits and must never be used as current training labels. Full project backups retain all editing history.
 
 Single-video annotation JSON v2/v3 can be imported through **Import annotations → Frameinsight annotations — JSON** onto the matching original video. Both `.json` and gzip-compressed `.json.gz` are supported up to 1 GiB decoded (and 1 GiB compressed input). Streaming parsing skips legacy history and redundant indexes while validating the complete JSON syntax; current-state content is bounded to 128 MiB and existing import entity/box limits apply. Preview checks dimensions, frame count and available source hashes. Current boxes, class styles, provenance and deleted intervals are restored as one undoable import. **Add** keeps existing tracks and remaps colliding IDs. **Replace this video’s annotations** validates first, previews the affected counts, requires confirmation and preserves imported numeric IDs; annotations in other videos remain unchanged. Undo restores the complete previous annotation state, including deleted intervals and shared identities. Old undo history, proposal references, review confirmations and validation proofs are not restored. For full editable recovery, keep a **Project backup ZIP** plus original videos. Native backup schema v2 supports named classes and restore accepts both v1 and v2. Legacy CVAT/YOLO/MOT profiles reject dynamic-class data rather than silently omitting it; use the v3 JSON for conversion.
+
+## Object types and attributes
+
+Starting with 3.12.0, the v3 state can include an `object_types` dictionary. Each type has an ID, name and ordered `fields`. Resolve a box row’s `identity_uuid` in `state.identities`. The resulting track’s `object_type_id` selects a definition. The track’s `attributes` dictionary uses field IDs. Treat missing catalogs and answers in older exports as empty. Track IDs, object type IDs and box classes are independent.
+
+An example excerpt from the person template is shown below. The complete file also contains the definitions, boxes and original frame references.
+
+```json
+{
+  "object_type_id": "person",
+  "attributes": {
+    "apparent_age": {"answer": {"value": "age_18"}},
+    "verified_gender": {"answer": {"status": "unknown"}},
+    "wearing_cap": {"changes": [
+      {"frame": 0, "answer": {"value": "yes"}},
+      {"frame": 500, "answer": {"value": "no"}}
+    ]},
+    "cap_color": {"changes": [
+      {"frame": 0, "answer": {"value": "black"}}
+    ]}
+  }
+}
+```
+
+Resolve fields in definition order, on frames where the track has a box.
+
+1. If the field has a `when` rule, the referenced field must be active and its resolved `value` must equal `when.equals`. Otherwise skip the dependent field, even if a saved answer exists. In the example, cap color is inactive from frame 500. A previous answer can become active again when the condition matches again.
+2. For scope `track`, read `answer`. For `range`, use the last change at or before the zero-based source frame. For `frame`, require an exact frame match. No matching change, a missing entry, or a null answer means unanswered.
+3. Interpret `value` by field kind. Boolean values are the strings `yes` and `no`. Single, color and numeric-range answers are option IDs. Multiple choice uses an array of option IDs. Resolve display labels, hex colors and inclusive bounds through the field’s `options`. A missing maximum means an open upper end. Text and number fields hold their literal values.
+4. The explicit statuses `unknown` and `na` (not applicable) differ from a negative observation and an unanswered question. Avoid treating these as training negatives.
+
+A native import adds new definitions project-wide and keeps matching definitions. Conflicting definitions are rejected during preview. Use an empty project for an independent configuration. Multi-camera files use the same representation inside `annotations.state`. Answers belong to a local track and are independent across linked cameras. The annotation-only export stores each answer or change once, without images or edit history.

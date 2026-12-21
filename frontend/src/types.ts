@@ -1,17 +1,18 @@
+import type {TrackAttributes,ObjectType} from "./attribute-types";
 // Simplified manual workflow: no approval or detector controls; both box types are supported.
 export const VISIBLE_ONLY=true;
 export type Box=[number,number,number,number];
 export type Geometry=string;
 export type LegacyGeometry='person_ext'|'person_visible';
 export type BoxStyle={class_name:string;color:string};
-export type Identity={id:string;person_id:number|null;name:string;class_name?:string;color?:string;box_styles?:Partial<Record<Geometry,BoxStyle>>};
+export type Identity={object_type_id?:string|null;attributes?:TrackAttributes;id:string;person_id:number|null;name:string;class_name?:string;color?:string;box_styles?:Partial<Record<Geometry,BoxStyle>>};
 export type Segment={id:string;video_id:string;identity_uuid:string;start:number;end:number|null;status:'verified'|'unresolved'};
 export type Observation={id:string;video_id:string;frame_index:number;identity_uuid:string;segment_id:string;person_ext:Box|null;person_visible:Box|null;boxes?:Record<string,Box>;full_quality:'unset'|'observed'|'estimated'|'unknown';occluded:boolean|null;truncated:boolean|null;geometry_link:'independent'|'equal';review_state:'draft'|'needs_review'|'approved';evidence_note:string;provenance:Partial<Record<Geometry,{origin:'manual'|'model'|'model_track'|'copied'|'copied_track'|'interpolated';proposal_id:string|null;human_corrected:boolean;repair_id?:string|null}>>};
 export type Interval={repair_id?:string|null;geometry?:Geometry|null;id:string;video_id:string;identity_uuid:string;start:number;end:number|null;reason:'occlusion'|'outside'|'unavailable'|'unknown';evidence_note:string};
 export type Link={id:string;source:string;target:string;relation:'same'|'different'|'unresolved';evidence_note:string};
 export type Review={id:string;video_id:string;frame_index:number;complete:boolean;checked_all_people:boolean;note:string};
 export type ProposalReview={id:string;video_id:string;frame_index:number;proposal_id:string;decision:'rejected';reason:string};
-export type Domain={proposal_reviews:Record<string,ProposalReview>;identities:Record<string,Identity>;segments:Record<string,Segment>;observations:Record<string,Observation>;intervals:Record<string,Interval>;links:Record<string,Link>;reviews:Record<string,Review>};
+export type Domain={object_types:Record<string,ObjectType>;proposal_reviews:Record<string,ProposalReview>;identities:Record<string,Identity>;segments:Record<string,Segment>;observations:Record<string,Observation>;intervals:Record<string,Interval>;links:Record<string,Link>;reviews:Record<string,Review>};
 export type Collection=keyof Domain;
 export type Video={id:string;name:string;width:number;height:number;frame_count:number;nominal_fps:number;status:string;error?:string;source_hash:string;stream_index:number;session:string;finished_revision?:number;finished_at?:string};
 export type Project={class_colors?:Record<string,string>;classes?:string[];id:string;name:string;revision:number;state:Domain;videos:Record<string,Video>};

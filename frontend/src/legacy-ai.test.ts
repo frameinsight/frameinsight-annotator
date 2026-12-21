@@ -4,7 +4,7 @@ import {emptyObservation,validateDomain,type Change,type Domain,type Video} from
 
 const videos={v:{id:'v',frame_count:24,width:640,height:360} as Video};
 function savedLegacyTrack(){
- const d:Domain={identities:{p:{id:'p',person_id:7,name:'Person 7'}},segments:{s:{id:'s',identity_uuid:'p',video_id:'v',start:0,end:10,status:'verified'}},observations:{},intervals:{},links:{},reviews:{},proposal_reviews:{}};
+ const d:Domain={identities:{p:{id:'p',person_id:7,name:'Person 7'}},segments:{s:{id:'s',identity_uuid:'p',video_id:'v',start:0,end:10,status:'verified'}},observations:{},intervals:{},links:{},reviews:{},object_types:{},proposal_reviews:{}};
  for(let frame=0;frame<=10;frame++){
   const o=emptyObservation('v',frame,'p','s');o.person_visible=[100+frame,80,180+frame,240];o.provenance.person_visible={origin:'model_track',proposal_id:`saved-proposal-${frame}`,human_corrected:false};
   o.person_ext=[90+frame,60,190+frame,330];o.full_quality='estimated';o.provenance.person_ext={origin:'manual',proposal_id:null,human_corrected:true};d.observations[o.id]=o;

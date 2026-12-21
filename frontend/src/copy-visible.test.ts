@@ -4,7 +4,7 @@ import {interpolatePerson,markCorrected} from './interpolation';
 import {deleteGeometryRange} from './hidden-range';
 import {emptyObservation,validateDomain,type Domain,type Video} from './types';
 function setup(){
- const d:Domain={identities:{p:{id:'p',person_id:7,name:'Person 7',class_name:'person_visible'}},segments:{s:{id:'s',identity_uuid:'p',video_id:'v',start:0,end:null,status:'verified'}},observations:{},intervals:{},links:{},reviews:{},proposal_reviews:{}};
+ const d:Domain={identities:{p:{id:'p',person_id:7,name:'Person 7',class_name:'person_visible'}},segments:{s:{id:'s',identity_uuid:'p',video_id:'v',start:0,end:null,status:'verified'}},observations:{},intervals:{},links:{},reviews:{},object_types:{},proposal_reviews:{}};
  for(const f of [0,10]){const o=emptyObservation('v',f,'p','s');o.person_visible=[100+f,80,180+f,240];o.provenance.person_visible={origin:'manual',proposal_id:null,human_corrected:false};d.observations[o.id]=o;}
  interpolatePerson(d,'v','p');return {d,at:(f:number)=>Object.values(d.observations).find(o=>o.video_id==='v'&&o.identity_uuid==='p'&&o.frame_index===f)!};
 }

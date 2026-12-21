@@ -15,7 +15,7 @@ function draw(d:Domain,frame:number,left:number,geometry:Geometry='person_visibl
  const segment=prepareGeometryFrame(d,'v','p',frame,geometry),o=at(d,frame)||emptyObservation('v',frame,'p',segment.id);setBox(o,geometry,[left,80,left+60,geometry==='person_visible'?240:310]);o.provenance[geometry]={origin:'manual',proposal_id:null,human_corrected:true};o.review_state='draft';d.observations[o.id]=o;return o;
 }
 function setup(legacy=false){
- const d:Domain={identities:{p:{id:'p',person_id:1,name:'Person 1'}},segments:{s:{id:'s',video_id:'v',identity_uuid:'p',start:0,end:null,status:'verified'}},observations:{},intervals:{},reviews:{},links:{},proposal_reviews:{}};
+ const d:Domain={identities:{p:{id:'p',person_id:1,name:'Person 1'}},segments:{s:{id:'s',video_id:'v',identity_uuid:'p',start:0,end:null,status:'verified'}},observations:{},intervals:{},reviews:{},links:{},object_types:{},proposal_reviews:{}};
  for(const [f,x] of [[999,100],[1101,200]]){draw(d,f,x);draw(d,f,x-5,'person_ext');}
  for(const geometry of ['person_visible','person_ext'] as Geometry[])interpolatePerson(d,'v','p',[],undefined,geometry);
  const original=structuredClone(d);if(legacy)markHiddenRange(d,'v','p',1000,1100,2000);else deleteGeometryRange(d,'v','p',1000,1100,2000,'person_visible');

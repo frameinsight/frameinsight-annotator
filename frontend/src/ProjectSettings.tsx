@@ -1,3 +1,5 @@
+import {AttributeBuilder} from './AttributeBuilder';
+import type {ObjectType} from './attribute-types';
 import {useEffect, useRef, useState} from 'react';
 import {LoaderCircle, Plus, Trash2, Undo2} from 'lucide-react';
 import {api} from './api';
@@ -19,6 +21,7 @@ const message = (error: unknown) => error instanceof Error ? error.message : Str
 export function ProjectSettings({projectId, onSaved, onCancel, onBusy}: ProjectSettingsProps) {
   const [project, setProject] = useState<Project | null>(null);
   const [name, setName] = useState('');
+  const [types,setTypes]=useState<ObjectType[]>([]);
   const [classes, setClasses] = useState<ClassRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -45,6 +48,7 @@ export function ProjectSettings({projectId, onSaved, onCancel, onBusy}: ProjectS
         const next = await api<Project>('/projects/' + projectId);
         if (gone) return;
         setProject(next);
+        setTypes(Object.values(next.state.object_types||{}));
         setName(next.name);
         const names = [...new Set([...(next.classes || []), ...Object.keys(next.state.identities).flatMap(id => orderedGeometryKeys(next, id).map(key => boxStyle(next.state.identities[id], key).class_name))])];
         setClasses(names.map((className, index) => ({id: String(index), original: className, name: className})));
@@ -69,7 +73,7 @@ export function ProjectSettings({projectId, onSaved, onCancel, onBusy}: ProjectS
     if (new Set(trimmed.map(row => row.name)).size !== trimmed.length) return setError('Each class needs a different name.');
     const renames = Object.fromEntries(trimmed.filter(row => row.original !== null && row.name !== row.original).map(row => [row.original!, row.name]));
     if (deleted.length && !confirmed) {setConfirmDeletion(true); return;}
-    const body = {base_revision: project.revision, name: name.trim(), class_renames: renames, new_classes: trimmed.filter(row => row.original === null).map(row => row.name), ...(deleted.length ? {deleted_classes: deleted, deletion_confirmed: true} : {})};
+    const body = {object_types:types,base_revision: project.revision, name: name.trim(), class_renames: renames, new_classes: trimmed.filter(row => row.original === null).map(row => row.name), ...(deleted.length ? {deleted_classes: deleted, deletion_confirmed: true} : {})};
     const fingerprint = JSON.stringify(body);
     if (attempt.current?.fingerprint !== fingerprint) attempt.current = {fingerprint, id: uuid()};
     const update: ProjectSettingsUpdate = {...body, request_id: attempt.current.id};
@@ -128,6 +132,7 @@ export function ProjectSettings({projectId, onSaved, onCancel, onBusy}: ProjectS
         </div>)}
       </div>
     </section>
+    <AttributeBuilder value={types} onChange={setTypes} disabled={saving}/>
     {deleted.length > 0 && <p className="text-sm text-destructive">{deleted.length} {deleted.length === 1 ? 'class is' : 'classes are'} marked for deletion. Save changes to review the affected annotations, or Cancel to keep everything.</p>}
     <p className="text-xs text-muted-foreground">After saving a change, review and validate again in Finish before exporting. The current Undo and Redo stacks reset. Recovery history for deleted classes is removed.</p>
     </>}

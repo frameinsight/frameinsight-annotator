@@ -10,7 +10,7 @@ const clone = <T,>(value: T): T => structuredClone(value);
 const settings = (revision = 2): ProjectSettingsUpdate => ({base_revision: revision, name: 'Pedestrian tracking', class_renames: {Person: 'Pedestrian'}, new_classes: ['Head'], request_id: 'settings-request'});
 
 function fixture(id = 'project') {
-  const state: Domain = {identities: {p: {id: 'p', person_id: 7, name: 'Track 7', class_name: 'Person', box_styles: {[classKey('Person')]: {class_name: 'Person', color: '#38bdf8'}}}}, segments: {s: {id: 's', video_id: 'v', identity_uuid: 'p', start: 0, end: null, status: 'verified'}}, observations: {}, intervals: {}, links: {}, reviews: {}, proposal_reviews: {}};
+  const state: Domain = {identities: {p: {id: 'p', person_id: 7, name: 'Track 7', class_name: 'Person', box_styles: {[classKey('Person')]: {class_name: 'Person', color: '#38bdf8'}}}}, segments: {s: {id: 's', video_id: 'v', identity_uuid: 'p', start: 0, end: null, status: 'verified'}}, observations: {}, intervals: {}, links: {}, reviews: {}, object_types:{},proposal_reviews: {}};
   const observation = emptyObservation('v', 3, 'p', 's');
   observation.id = 'o'; observation.boxes = {[classKey('Person')]: [10, 20, 100, 200]};
   observation.provenance[classKey('Person')] = {origin: 'manual', proposal_id: null, human_corrected: false};

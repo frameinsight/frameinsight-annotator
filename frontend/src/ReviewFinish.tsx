@@ -43,6 +43,7 @@ const checkLabels: Record<string, string> = {
 /** Finish checks the saved annotation document; visual review happens in the editor. */
 export function ReviewFinish({project, videoId, visualConfirmed, onEdit, onBackup, onSettings, onBack}: FinishProps) {
   const source = project.videos[videoId];
+  const hasTypes = !!Object.keys(project.state.object_types || {}).length;
   const [filename,setFilename]=useState(()=>source?.name.replace(/\.[^.]+$/, '')+'.json');
   const [downloadBusy,setDownloadBusy]=useState(false);
   const downloadName=filename.trim()||source?.name.replace(/\.[^.]+$/, '')+'.json';
@@ -176,7 +177,7 @@ export function ReviewFinish({project, videoId, visualConfirmed, onEdit, onBacku
               </label>
               <div className="finish-review-note">{visualConfirmed ? <CheckCircle2/> : <AlertTriangle/>}<p>{visualConfirmed ? "You confirmed your visual review in the annotation canvas." : "Visual review has not been confirmed."} Automatic validation does not judge box placement or whether IDs match real objects.</p></div>
               {!report && <ul className="finish-check-preview">
-                {["Track IDs and class references", "Frame numbers and timestamps", "JSON structure and export consistency"].map(label => <li key={label}><ShieldCheck/><span>{label}</span></li>)}
+                {["Track IDs and class references", ...(hasTypes ? ["Object types and required attributes"] : []), "Frame numbers and timestamps", "JSON structure and export consistency"].map(label => <li key={label}><ShieldCheck/><span>{label}</span></li>)}
               </ul>}
               <Button className="self-start" disabled={!visualConfirmed || !!busy || exporting || source.status !== "ready"} onClick={() => void validate()}>
                 {busy === "validation" ? <LoaderCircle className="spin"/> : <ShieldCheck/>}
@@ -188,6 +189,9 @@ export function ReviewFinish({project, videoId, visualConfirmed, onEdit, onBacku
                 {passed ? <CheckCircle2/> : <AlertTriangle/>}
                 <div><h2>{passed ? "Validation passed. You can export." : "Fix these issues before exporting"}</h2><p>{passed ? "Your saved annotations passed all structural checks." : "Your work is saved. Open an affected frame to correct the data, then validate again."}</p></div>
               </div>
+              {hasTypes && report.summary.tracks_complete != null && <p className="text-sm text-muted-foreground">
+                {String(report.summary.tracks_complete)} of {String(report.summary.people)} annotated tracks have all required answers.
+              </p>}
               <ul className="validation-checks">
                 {report.checks.map((check, index) => <li key={index} className={check.passed ? "passed" : "failed"}>{check.passed ? <Check/> : <AlertTriangle/>}<span>{checkLabels[check.name] || check.name}{check.detail && <small>{check.detail}</small>}</span></li>)}
               </ul>
@@ -201,7 +205,7 @@ export function ReviewFinish({project, videoId, visualConfirmed, onEdit, onBacku
           <Card>
             <CardHeader><CardTitle className="flex items-center gap-2"><FileJson2 className="size-5"/>Annotations JSON</CardTitle><CardDescription>Compact annotations for sharing, training and reimport. No edit history, videos or images.</CardDescription></CardHeader>
             <CardContent className="flex flex-col gap-4">
-              <ul className="finish-export-content"><li>Track IDs, classes and final boxes</li><li>Frame numbers and exact timestamps</li><li>Editable state and validation results</li></ul>
+              <ul className="finish-export-content"><li>Track IDs, classes and final boxes</li>{hasTypes && <li>Object types, attributes and timed changes</li>}<li>Frame numbers and exact timestamps</li><li>Editable state and validation results</li></ul>
               <p className="finish-export-hint">Your local edit history stays saved. To keep a copy of it, use Back up project.</p>
               {!passed && <p className="finish-export-hint">Run validation to enable export.</p>}
               <Button disabled={!passed || !report?.validation_id || !!busy || exporting} onClick={() => void exportAnnotations()}>

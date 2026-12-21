@@ -157,3 +157,20 @@ test('pending annotation saves allow frame navigation and shared-person creation
   await page.reload();await page.getByTestId('open-project-'+s.pid).click();await page.getByTestId('open-session-'+s.session.id).click();await expect(page.getByTestId('canvas')).toHaveAttribute('data-frame','0');expect((await state(request,s)).state.observations[row.id]).toEqual(row);
  }finally{release()}
 });
+
+test('attributes on one camera track leave the second camera independent',async({page,request})=>{
+ const s=await setup(request);
+ const project=await state(request,s);
+ await fail(await request.patch('/api/projects/'+s.pid+'/settings',{data:{
+   name:project.name,base_revision:project.revision,object_types:[{id:'person',name:'Visitor',fields:[
+     {id:'cap',name:'Wearing cap',kind:'boolean',scope:'track',required:false,options:[]}
+   ]}]
+ }}));
+ await open(page,s);
+ await page.getByRole('button',{name:'Select local track 1'}).click();
+ await page.getByRole('button',{name:'Attributes',exact:true}).click();
+ await selectOption(page,'Object type','Visitor');
+ await page.getByRole('button',{name:'Yes',exact:true}).click();
+ await expect.poll(async()=>(await state(request,s)).state.identities[s.tracks[0]].attributes).toEqual({cap:{answer:{value:'yes'}}});
+ expect((await state(request,s)).state.identities[s.tracks[1]].attributes).toBeUndefined();
+});

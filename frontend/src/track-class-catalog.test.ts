@@ -7,7 +7,7 @@ function fixture():Project {
   one:{id:'one',person_id:1,name:'Track 1',class_name:'Visible',box_styles:{person_ext:{class_name:'Full',color:'#00aaaa'}}},
   two:{id:'two',person_id:2,name:'Track 2',class_name:'Legacy'},
   three:{id:'three',person_id:3,name:'Track 3'},
- },segments:{},observations:{},intervals:{},links:{},reviews:{},proposal_reviews:{}}};
+ },segments:{},observations:{},intervals:{},links:{},reviews:{},object_types:{},proposal_reviews:{}}};
 }
 describe('track class catalog',()=>{
  it('matches per-track ordering, video filtering, legacy slots, provenance and hidden classes',()=>{

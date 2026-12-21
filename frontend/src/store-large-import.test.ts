@@ -7,7 +7,7 @@ let useStore:typeof import('./store').useStore;
 beforeAll(async()=>{vi.stubGlobal('window',{addEventListener:vi.fn(),setTimeout:vi.fn()});vi.stubGlobal('localStorage',{getItem:vi.fn(()=>null),setItem:vi.fn(),removeItem:vi.fn()});vi.stubGlobal('setInterval',vi.fn());({useStore}=await import('./store'));});
 afterAll(()=>vi.unstubAllGlobals());
 function fixture(){
- const project:Project={id:'large-import',name:'Large',revision:0,classes:['A'],videos:{v:{id:'v',name:'clip.mp4',width:640,height:360,frame_count:50001,nominal_fps:25,status:'ready',source_hash:'test',stream_index:0,session:''}},state:{identities:{},segments:{},observations:{},intervals:{},links:{},reviews:{},proposal_reviews:{}}};
+ const project:Project={id:'large-import',name:'Large',revision:0,classes:['A'],videos:{v:{id:'v',name:'clip.mp4',width:640,height:360,frame_count:50001,nominal_fps:25,status:'ready',source_hash:'test',stream_index:0,session:''}},state:{identities:{},segments:{},observations:{},intervals:{},links:{},reviews:{},object_types:{},proposal_reviews:{}}};
  const changes:Change[]=[{collection:'identities',id:'p',before:null,after:{id:'p',person_id:7,name:'Track 7',box_styles:{'class:A':{class_name:'A',color:'#38bdf8'}}}},{collection:'segments',id:'s',before:null,after:{id:'s',video_id:'v',identity_uuid:'p',start:0,end:50000,status:'verified'}}];
  for(let frame=0;frame<=50000;frame++){const row=emptyObservation('v',frame,'p','s');row.id='box'+frame;row.boxes={'class:A':[10,10,30,40]};changes.push({collection:'observations',id:row.id,before:null,after:row});}
  useStore.setState({project,videoId:'v',frame:0,activeId:'',geometry:'class:A',pending:[],history:[],redoStack:[],hiddenIds:{},saveStatus:'Saved',saveError:'',settingsSaving:false});

@@ -4,6 +4,7 @@
 |---|---|
 | V / B / H | Select and move / draw box / pan the canvas |
 | N | Start a new object track; one per identity |
+| A | Switch between Tracks and Attributes in a configured single-video project |
 | I | Change/reuse track ID, reassign the selected class, or choose its color |
 | 1 / 2 | Select the first / second named class |
 | Tab | Cycle all classes while the canvas has focus |

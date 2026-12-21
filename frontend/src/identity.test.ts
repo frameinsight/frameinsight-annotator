@@ -3,7 +3,7 @@ import {assignPerson} from './identity';
 import {interpolatePerson} from './interpolation';
 import {type Domain,emptyObservation} from './types';
 function setup(){
- const d:Domain={identities:{old:{id:'old',person_id:7,name:'Person'},new:{id:'new',person_id:null,name:'Draft'}},segments:{s:{id:'s',identity_uuid:'old',video_id:'v',start:40,end:null,status:'verified'},t:{id:'t',identity_uuid:'new',video_id:'v',start:20,end:null,status:'verified'}},observations:{},intervals:{},links:{},reviews:{},proposal_reviews:{}};
+ const d:Domain={identities:{old:{id:'old',person_id:7,name:'Person'},new:{id:'new',person_id:null,name:'Draft'}},segments:{s:{id:'s',identity_uuid:'old',video_id:'v',start:40,end:null,status:'verified'},t:{id:'t',identity_uuid:'new',video_id:'v',start:20,end:null,status:'verified'}},observations:{},intervals:{},links:{},reviews:{},object_types:{},proposal_reviews:{}};
  for(const [who,frame,x,seg] of [['old',40,100,'s'],['new',20,20,'t']] as const){const o=emptyObservation('v',frame,who,seg);o.person_visible=[x,20,x+50,100];o.provenance.person_visible={origin:'manual',proposal_id:null,human_corrected:false};d.observations[o.id]=o;}
  return d;
 }

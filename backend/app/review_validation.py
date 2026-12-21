@@ -1,7 +1,9 @@
 """Structural checks on saved annotation JSON, without visual or class assumptions."""
 import json
 import math
+from collections import defaultdict
 from fractions import Fraction
+from .attributes import missing_attributes
 from .schema import MODELS, validate_state
 from .geometry import box_items, box_style
 from .visibility import presence_intervals
@@ -81,12 +83,26 @@ def validate_document(document, *, check_serialization=True):
         return {'passed': False, 'errors': errors, 'warnings': [], 'checks': checks,
                 'summary': {'people': 0, 'frames': 0, 'boxes': 0}, 'limitation': LIMITATION}
     before = len(errors)
-    annotated = {(o.get('video_id'), o.get('identity_uuid')) for o in state.get('observations', {}).values() if any(box_items(o))}
+    annotated = defaultdict(list)
+    for o in state.get('observations', {}).values():
+        if any(box_items(o)):
+            annotated[o['video_id'], o['identity_uuid']].append(o['frame_index'])
+    completion = {}
+    if state.get('object_types') and not errors:
+        incomplete = set()
+        for vid, ident, frame, field in missing_attributes(state, annotated):
+            incomplete.add((vid, ident))
+            number = state['identities'][ident].get('person_id')
+            error('missing_attribute', f'Track {number} needs an answer for {field}.', video_id=vid,
+                  identity_uuid=ident, person_id=number, frame_index=frame)
+        completion = {'tracks_complete': len(annotated) - len(incomplete), 'tracks_incomplete': len(incomplete)}
+        check('Object types and required attributes', before)
+        before = len(errors)
     ids = {}
     for vid, ident in annotated:
         person = state.get('identities', {}).get(ident, {})
         number = person.get('person_id')
-        first_frame = min(o['frame_index'] for o in state['observations'].values() if o.get('video_id') == vid and o.get('identity_uuid') == ident and any(box_items(o)))
+        first_frame = min(annotated[vid, ident])
         if type(number) is not int or number <= 0:
             error('missing_person_id', 'Assign a positive numeric person ID before finishing.', video_id=vid, identity_uuid=ident, frame_index=first_frame)
         elif (vid, number) in ids:
@@ -176,7 +192,7 @@ def validate_document(document, *, check_serialization=True):
     check('Exported index, class presence and shared track identity consistency', before)
     grouped_warnings = group_warnings(warnings)
     return {'passed': not errors, 'errors': errors, 'warnings': grouped_warnings, 'checks': checks,
-            'summary': {'people': len(annotated), 'frames': sum(v.get('frame_count', 0) for v in videos.values()), 'boxes': len(expected),
+            'summary': {**completion, 'people': len(annotated), 'frames': sum(v.get('frame_count', 0) for v in videos.values()), 'boxes': len(expected),
                         'warning_occurrences': len(warnings), 'warning_groups':len(grouped_warnings),
                         'visible_boxes': sum(k[3] == 'person_visible' for k in expected), 'extended_boxes': sum(k[3] == 'person_ext' for k in expected)},
             'limitation': LIMITATION}

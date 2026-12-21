@@ -10,7 +10,7 @@ import {timelineBins} from './timeline';
 const names=['Visible outline','Estimated body','Face'],keys=names.map(classKey),videos={v:{id:'v',frame_count:20,width:640,height:360} as Video};
 const at=(d:Domain,f:number,id='p')=>Object.values(d.observations).find(o=>o.identity_uuid===id&&o.frame_index===f)!;
 function fixture(){
- const d:Domain={identities:{p:{id:'p',name:'Person 1',person_id:1,class_name:names[0],box_styles:Object.fromEntries(keys.map((key,i)=>[key,{class_name:names[i],color:['#112233','#445566','#778899'][i]}]))}},segments:{s:{id:'s',video_id:'v',identity_uuid:'p',start:0,end:null,status:'verified'}},observations:{},intervals:{},links:{},reviews:{},proposal_reviews:{}};
+ const d:Domain={identities:{p:{id:'p',name:'Person 1',person_id:1,class_name:names[0],box_styles:Object.fromEntries(keys.map((key,i)=>[key,{class_name:names[i],color:['#112233','#445566','#778899'][i]}]))}},segments:{s:{id:'s',video_id:'v',identity_uuid:'p',start:0,end:null,status:'verified'}},observations:{},intervals:{},links:{},reviews:{},object_types:{},proposal_reviews:{}};
  for(const f of [0,10])for(const [i,g] of keys.entries())draw(d,f,g,[100+f*10+i*5,60+i*10,180+f*10+i*5,300-i*30]);
  interpolatePerson(d,'v','p',[],undefined,false);return d;
 }

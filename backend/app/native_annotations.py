@@ -58,7 +58,7 @@ def preview_native_document(doc, project, video_id, mode='add', *, max_entities=
         for key, value in values.items():
             if not isinstance(value, dict) or value.get('id') != key:
                 raise ValueError('Annotation entity ID does not match its key')
-            normalized[collection][key] = model.model_validate(value).model_dump(mode='json')
+            normalized[collection][key] = model.model_validate(value).model_dump(mode='json', exclude_unset=collection == 'object_types')
     validate_state(normalized, {source_id: source}, visible_only=True, structural_only=True)
     if any(p['person_id'] is None for p in normalized['identities'].values()):
         raise ValueError('Every imported track needs a numeric ID')
@@ -83,6 +83,14 @@ def preview_native_document(doc, project, video_id, mode='add', *, max_entities=
     reserved = {p['person_id'] for p in normalized['identities'].values()} - used
     allocated = used | reserved
     mapping, changes, next_number = [], list(removals), 1
+    existing = retained.get('object_types', {})
+    known_names = {item['name'].casefold() for item in existing.values()}
+    for key, definition in normalized['object_types'].items():
+        if ((key in existing and existing[key] != definition)
+                or (key not in existing and definition['name'].casefold() in known_names)):
+            raise ValueError('Object type definitions differ. Import into a separate project to preserve both configurations.')
+        if key not in existing:
+            changes.append({'collection': 'object_types', 'id': key, 'before': None, 'after': definition})
     for collection in ('identities', 'segments', 'observations', 'intervals', 'links'):
         for key, value in normalized[collection].items():
             row = copy.deepcopy(value)
@@ -119,9 +127,11 @@ def preview_native_document(doc, project, video_id, mode='add', *, max_entities=
             if change['after'] is None:
                 del merged[change['collection']][change['id']]
             else:
-                merged[change['collection']][change['id']] = change['after']
+                merged.setdefault(change['collection'], {})[change['id']] = change['after']
         validate_state(merged, project['videos'], visible_only=True, structural_only=True)
     warnings = ['Imported annotations need a fresh visual review and validation. Exported validation and edit history are not restored; use a project backup for full history.']
+    if normalized['object_types'].keys() - existing.keys():
+        warnings.append('This adds object types and attribute rules to the whole project. Existing tracks will need a type before export.')
     if not source.get('source_hash') or not target.get('source_hash'):
         warnings.append('A video fingerprint is unavailable. Dimensions and frame count match; confirm visually that this is the correct video.')
     if any(m['source'] != m['track_id'] for m in mapping):

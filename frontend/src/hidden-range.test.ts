@@ -5,7 +5,7 @@ import {type Domain,type Video,emptyObservation,validateDomain} from './types';
 
 const videos={v:{id:'v',frame_count:24,width:640,height:360} as Video};
 function setup(){
- const d:Domain={identities:{p:{id:'p',person_id:7,name:'Person'},other:{id:'other',person_id:8,name:'Other'}},segments:{s:{id:'s',identity_uuid:'p',video_id:'v',start:0,end:null,status:'verified'},t:{id:'t',identity_uuid:'other',video_id:'v',start:0,end:null,status:'verified'}},observations:{},intervals:{},links:{},reviews:{},proposal_reviews:{}};
+ const d:Domain={identities:{p:{id:'p',person_id:7,name:'Person'},other:{id:'other',person_id:8,name:'Other'}},segments:{s:{id:'s',identity_uuid:'p',video_id:'v',start:0,end:null,status:'verified'},t:{id:'t',identity_uuid:'other',video_id:'v',start:0,end:null,status:'verified'}},observations:{},intervals:{},links:{},reviews:{},object_types:{},proposal_reviews:{}};
  for(const f of [0,20]){const o=emptyObservation('v',f,'p','s');o.person_visible=[100+f,20,200+f,200];o.provenance.person_visible={origin:'manual',proposal_id:null,human_corrected:false};d.observations[o.id]=o;}
  const other=emptyObservation('v',10,'other','t');other.person_visible=[300,20,400,200];d.observations[other.id]=other;
  interpolatePerson(d,'v','p');

@@ -15,7 +15,7 @@ export function editTrack(project:Project,videoId:string,identityId:string,edit:
  const before=project.state;
  if(!before.identities[identityId]||!project.videos[videoId])throw new Error('Select a track in an available video first.');
  const belongs=(row:{video_id:string;identity_uuid:string})=>row.video_id===videoId&&row.identity_uuid===identityId;
- const scope:Domain={identities:{[identityId]:before.identities[identityId]},segments:{},observations:{},intervals:{},links:{},reviews:{},proposal_reviews:{}};
+ const scope:Domain={identities:{[identityId]:before.identities[identityId]},segments:{},observations:{},intervals:{},links:{},reviews:{},object_types:{},proposal_reviews:{}};
  for(const collection of ['segments','observations','intervals'] as const)for(const row of Object.values(before[collection]))if(belongs(row))(scope[collection] as Record<string,unknown>)[row.id]=row;
  // Without deletion barriers, an endpoint edit affects only its two adjacent
  // keyframe spans. Keep every class on those rows, but don't clone/diff thousands

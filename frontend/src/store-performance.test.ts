@@ -7,7 +7,7 @@ let useStore:typeof import('./store').useStore;
 beforeAll(async()=>{vi.stubGlobal('window',{addEventListener:vi.fn(),setTimeout:vi.fn()});vi.stubGlobal('localStorage',{getItem:vi.fn(()=>null),setItem:vi.fn(),removeItem:vi.fn()});vi.stubGlobal('setInterval',vi.fn());({useStore}=await import('./store'));});
 afterAll(()=>vi.unstubAllGlobals());
 export function largeProject():Project{
- const project:Project={id:'performance',name:'Large project',revision:0,classes:['Person'],videos:{v:{id:'v',name:'test.mp4',width:1920,height:1080,frame_count:2030,nominal_fps:30,status:'ready',source_hash:'test',stream_index:0,session:''}},state:{identities:{},observations:{},segments:{},intervals:{},reviews:{},links:{},proposal_reviews:{}}};
+ const project:Project={id:'performance',name:'Large project',revision:0,classes:['Person'],videos:{v:{id:'v',name:'test.mp4',width:1920,height:1080,frame_count:2030,nominal_fps:30,status:'ready',source_hash:'test',stream_index:0,session:''}},state:{identities:{},observations:{},segments:{},intervals:{},reviews:{},links:{},object_types:{},proposal_reviews:{}}};
  for(let t=0;t<20;t++){
   const id='track'+t,seg='segment'+t;project.state.identities[id]={id,person_id:t+1,name:'Track '+(t+1),class_name:'Person',box_styles:{'class:Person':{class_name:'Person',color:'#38bdf8'}}};project.state.segments[seg]={id:seg,identity_uuid:id,video_id:'v',start:0,end:null,status:'verified'};
   for(let f=0;f<2030;f++){const o=emptyObservation('v',f,id,seg);o.id=id+'-'+f;o.boxes={'class:Person':[100,100,180,280]};o.provenance['class:Person']={origin:f%30===0?'manual':'interpolated',proposal_id:null,human_corrected:false};project.state.observations[o.id]=o;}

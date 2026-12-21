@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.12.0
+
+Configure object types, conditional attributes, timed answers and required fields. The editor, validation and native JSON exchange now support this optional workflow. See the [release notes](docs/releases/v3.12.0.md).
+
 ## 3.11.0
 
 Choose Single video or Multiple cameras when starting new annotation work. Camera sessions add synchronized views, manual shared-person associations, per-camera editing, timing alignment, and compact session JSON with validated import/export. Existing videos retain their single-video workflow and local track IDs. Native backups preserve camera sessions and reject unfinished video preparation. See the [release notes](docs/releases/v3.11.0.md).

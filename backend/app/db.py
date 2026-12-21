@@ -136,7 +136,7 @@ def apply(pid, operation: Operation):
             if state[change.collection].get(change.id) != change.before: raise Conflict(project['revision'])
             if change.after is None: state[change.collection].pop(change.id, None)
             else:
-                value = MODELS[change.collection].model_validate(change.after).model_dump(mode='json', exclude_unset=change.collection in ('identities', 'intervals'))
+                value = MODELS[change.collection].model_validate(change.after).model_dump(mode='json', exclude_unset=change.collection in ('identities', 'intervals', 'object_types'))
                 if change.collection == 'observations' and 'boxes' not in change.after:
                     value.pop('boxes', None)  # Preserve legacy undo values byte-for-byte in shape.
                 if value['id'] != change.id: raise ValueError('Entity ID mismatch')

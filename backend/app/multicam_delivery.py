@@ -241,6 +241,7 @@ def _scope_import_state(source, video_id):
               for row in state[col].values() if row['video_id'] == video_id}
     selected = {col: {key: row for key, row in state[col].items() if row['video_id'] == video_id}
                 for col in ('segments', 'observations', 'intervals', 'reviews', 'proposal_reviews')}
+    selected['object_types'] = state.get('object_types', {})
     selected['identities'] = {key: row for key, row in state['identities'].items() if key in people}
     selected['links'] = {key: row for key, row in state['links'].items()
                          if row['source'] in people and row['target'] in people}

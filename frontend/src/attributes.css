@@ -1,0 +1,131 @@
+.attr-builder,
+.attr-stack,
+.attr-panel,
+.attr-question {
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+  min-width: 0;
+}
+.attr-builder {
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+.attr-builder p,
+.attr-panel p,
+.attr-panel small,
+.attr-builder small {
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--muted-foreground);
+  margin: 0;
+}
+.attr-type,
+.attr-field {
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: color-mix(in oklch, var(--muted) 24%, transparent);
+}
+.attr-field summary,
+.attr-line,
+.attr-required {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  justify-content: space-between;
+  font-size: 13px;
+}
+.attr-field summary {
+  cursor: pointer;
+}
+.attr-field[open] summary {
+  margin-bottom: 12px;
+}
+.attr-field:not([open]) summary svg {
+  transform: rotate(-90deg);
+}
+.attr-field summary strong,
+.attr-required {
+  flex: 1;
+  justify-content: flex-start;
+  overflow-wrap: anywhere;
+}
+.attr-columns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  min-width: 0;
+}
+.attr-line input[type='color'] {
+  flex: 0 0 30px;
+  height: 30px;
+  padding: 0;
+  cursor: pointer;
+}
+.attr-line input[type='number'] {
+  max-width: 82px;
+  padding-inline: 8px;
+}
+.attr-tabs {
+  display: flex;
+  flex: none;
+  border-radius: 999px;
+  background: var(--muted);
+  margin: 10px 10px 0;
+  padding: 3px;
+  gap: 2px;
+}
+.attr-tabs button {
+  flex: 1;
+}
+.attr-panel {
+  flex: 1;
+  min-height: 0;
+  gap: 0;
+}
+.attr-body {
+  overflow: auto;
+  padding: 16px 12px;
+  flex: 1;
+}
+.attr-question {
+  border-top: 1px solid var(--border);
+  padding: 12px 0 0;
+  gap: 7px;
+}
+.attr-question strong {
+  overflow-wrap: anywhere;
+}
+.attr-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.attr-pills button {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  height: auto;
+  min-height: 26px;
+  padding-block: 4px;
+  max-width: 100%;
+}
+.attr-pills i {
+  width: 12px;
+  height: 12px;
+  border: 1px solid #8888;
+  border-radius: 50%;
+}
+.attr-special button[aria-pressed='false'],
+.attr-special button:not([aria-pressed]) {
+  color: var(--muted-foreground);
+}
+.attr-changes > div {
+  display: flex;
+  overflow: auto;
+  padding: 4px 0;
+  scrollbar-width: thin;
+}

@@ -9,7 +9,7 @@ vi.mock('idb-keyval',()=>({keys:vi.fn(async()=>[]),get:vi.fn(),set:mocks.set,del
 let useStore:typeof import('./store').useStore;
 const clone=<T,>(value:T):T=>structuredClone(value);
 function fixture(){
- const state:Domain={identities:{p:{id:'p',person_id:7,name:'Person 7'}},segments:{s:{id:'s',video_id:'v',identity_uuid:'p',start:0,end:null,status:'verified'}},observations:{},intervals:{},reviews:{},links:{},proposal_reviews:{}};
+ const state:Domain={identities:{p:{id:'p',person_id:7,name:'Person 7'}},segments:{s:{id:'s',video_id:'v',identity_uuid:'p',start:0,end:null,status:'verified'}},observations:{},intervals:{},reviews:{},links:{},object_types:{},proposal_reviews:{}};
  for(const frame of [0,10]){const o=emptyObservation('v',frame,'p','s');o.person_visible=[100+frame*10,80,150+frame*10,240];o.person_ext=[95+frame*10,70,160+frame*10,310];o.provenance.person_visible={origin:'manual',proposal_id:null,human_corrected:false};state.observations[o.id]=o;}
  interpolatePerson(state,'v','p');const before=clone(state);deleteGeometryRange(state,'v','p',4,6,20,'person_visible');
  const changes:Change[]=[];for(const collection of Object.keys(before) as (keyof Domain)[])for(const id of new Set([...Object.keys(before[collection]),...Object.keys(state[collection])]))if(JSON.stringify(before[collection][id])!==JSON.stringify(state[collection][id]))changes.push({collection,id,before:before[collection][id]??null,after:state[collection][id]??null});

@@ -2,7 +2,7 @@ import {describe,it,expect} from 'vitest';
 import {interpolatePerson,markCorrected} from './interpolation';
 import {type Domain,emptyObservation} from './types';
 function setup(){
- const d:Domain={identities:{p:{id:'p',person_id:null,name:'Person'}},segments:{s:{id:'s',identity_uuid:'p',video_id:'v',start:0,end:null,status:'verified'}},observations:{},intervals:{},links:{},reviews:{},proposal_reviews:{}};
+ const d:Domain={identities:{p:{id:'p',person_id:null,name:'Person'}},segments:{s:{id:'s',identity_uuid:'p',video_id:'v',start:0,end:null,status:'verified'}},observations:{},intervals:{},links:{},reviews:{},object_types:{},proposal_reviews:{}};
  const add=(frame:number,x:number)=>{const o=emptyObservation('v',frame,'p','s');o.person_visible=[x,20,x+50,100];o.provenance.person_visible={origin:'manual',proposal_id:null,human_corrected:false};d.observations[o.id]=o;return o};
  const a=add(1,10),b=add(10,100);const at=(f:number)=>Object.values(d.observations).find(o=>o.frame_index===f)!;
  return {d,a,b,at,add};

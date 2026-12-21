@@ -25,6 +25,7 @@ from .delete_video import delete_video
 from .delete_project import delete_project
 from .frame_cache import cache_info, clear_cache, prepare_cache, activity as cache_activity
 from .review_delivery import create_review, get_review, review_metadata, validate_review, validate_annotations, validation_proof
+from .attributes import ObjectType, catalog
 from .project_settings import ProjectSettings, update_settings
 from .library_metadata import video_dates
 from .export_names import json_filename
@@ -81,6 +82,7 @@ class NewProject(BaseModel):
     def clean_name(cls, value):
         if not value.strip(): raise ValueError('Enter a project name')
         return value.strip()
+    object_types:list[ObjectType]=Field(default_factory=list,max_length=100)
     classes:list[str]=Field(default_factory=list,max_length=100)
     @field_validator('classes')
     @classmethod
@@ -136,7 +138,11 @@ def projects():
 @app.post('/api/projects')
 def create_project(body:NewProject):
     ident=str(uuid.uuid4())
-    with db.transaction() as c:c.execute('INSERT INTO projects(id,name,created_at,classes,class_colors) VALUES(?,?,?,?,?)',(ident,body.name.strip(),db.now(),json.dumps(body.classes),json.dumps(db.class_palette(body.classes))))
+    types = catalog(body.object_types)
+    with db.transaction() as c:
+        c.execute('INSERT INTO projects(id,name,created_at,classes,class_colors) VALUES(?,?,?,?,?)',(ident,body.name.strip(),db.now(),json.dumps(body.classes),json.dumps(db.class_palette(body.classes))))
+        for key, value in types.items():
+            c.execute('INSERT INTO entities VALUES(?,?,?,?)', (ident, 'object_types', key, json.dumps(value)))
     return db.snapshot(ident)
 @app.get('/api/video-library')
 def video_library():

@@ -7,6 +7,7 @@ from collections import defaultdict
 from pydantic import Field, field_validator
 
 from . import db
+from .attributes import ObjectType, catalog
 from .geometry import LEGACY_KEYS, box_items, box_style
 from .schema import MODELS, Strict, validate_state
 from .class_deletion import ClassDeletion
@@ -22,6 +23,7 @@ def clean_name(value, *, limit, label):
 class ProjectSettings(Strict):
     base_revision: int = Field(ge=0)
     name: str = Field(min_length=1, max_length=150)
+    object_types: list[ObjectType] | None = Field(default=None, max_length=100)
     class_renames: dict[str, str] = Field(default_factory=dict, max_length=100)
     new_classes: list[str] = Field(default_factory=list, max_length=100)
     deleted_classes: list[str] = Field(default_factory=list, max_length=100)
@@ -196,8 +198,9 @@ def update_settings(pid, settings: ProjectSettings):
         if len(renamed_names) + len(settings.new_classes) > 100:
             raise ValueError('A project supports at most 100 classes')
 
+        types = project['state']['object_types'] if settings.object_types is None else catalog(settings.object_types)
         # No-op requests do not invalidate a finished video.
-        if not renames and not deleted and not settings.new_classes and settings.name == project['name']:
+        if not renames and not deleted and not settings.new_classes and settings.name == project['name'] and types == project['state']['object_types']:
             return project
         classes = list(dict.fromkeys([*(renames.get(name, name) for name in project['classes'] if name not in deleted), *(renames[name] for name in renames if name not in project['classes']), *settings.new_classes]))
         if deleted and not classes:
@@ -214,6 +217,16 @@ def update_settings(pid, settings: ProjectSettings):
         if deletion:
             # Delete by original names, then rename remaining channels.
             state = {collection: {key: rename_entity(collection, changed, renames, rename_keys) for key, value in values.items() if (changed := deletion.entity(collection, value)) is not None} for collection, values in project['state'].items()}
+        state['object_types'] = types
+        for track in state['identities'].values():
+            tid = track.get('object_type_id')
+            if tid in types and track.get('attributes'):
+                previous = {f['id']: f for f in project['state']['object_types'][tid]['fields']}
+                for field in types[tid]['fields']:
+                    if field['id'] in track['attributes']:
+                        old = previous[field['id']]
+                        if (field['kind'], field['scope']) != (old['kind'], old['scope']):
+                            raise ValueError('Cannot change the kind or timing of an attribute with saved answers')
         for collection, values in state.items():
             for value in values.values():
                 MODELS[collection].model_validate(value)
@@ -235,7 +248,9 @@ def update_settings(pid, settings: ProjectSettings):
             for ident in project['state'][collection].keys() - values.keys():
                 connection.execute('DELETE FROM entities WHERE project_id=? AND collection=? AND id=?', (pid, collection, ident))
             for ident, value in values.items():
-                if value != project['state'][collection][ident]:
+                if ident not in project['state'][collection]:
+                    connection.execute('INSERT INTO entities VALUES(?,?,?,?)', (pid, collection, ident, json.dumps(value)))
+                elif value != project['state'][collection][ident]:
                     connection.execute('UPDATE entities SET data=? WHERE project_id=? AND collection=? AND id=?', (json.dumps(value), pid, collection, ident))
         if renames or deletion:
             for ident, operation in operations:

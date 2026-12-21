@@ -3,6 +3,7 @@ import math
 from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field, model_validator, field_validator, model_serializer
 
+from .attributes import ObjectType, Answers, Key, validate_attributes
 from .geometry import box_items, get_box, validate_key
 
 TOLERANCE = 0.01
@@ -13,6 +14,8 @@ class BoxStyle(Strict):
     class_name: str = Field(min_length=1, max_length=80, pattern=r'.*\S.*')
     color: str = Field(pattern=r'^#[0-9a-fA-F]{6}$')
 class Identity(Strict):
+    object_type_id: Key | None = None
+    attributes: Answers = Field(default_factory=dict)
     box_styles: dict[str, BoxStyle] = Field(default_factory=dict)
     id: str
     person_id: int | None = Field(default=None, gt=0)
@@ -110,10 +113,10 @@ class ProposalReview(Strict):
     proposal_id: str
     decision: Literal['rejected'] = 'rejected'
     reason: str = Field(min_length=1)
-MODELS = {'identities': Identity, 'segments': Segment, 'observations': Observation,
+MODELS = {'object_types': ObjectType, 'identities': Identity, 'segments': Segment, 'observations': Observation,
           'intervals': Interval, 'links': Link, 'reviews': Review, 'proposal_reviews': ProposalReview}
 class Change(Strict):
-    collection: Literal['identities', 'segments', 'observations', 'intervals', 'links', 'reviews', 'proposal_reviews']
+    collection: Literal['object_types', 'identities', 'segments', 'observations', 'intervals', 'links', 'reviews', 'proposal_reviews']
     id: str
     before: dict | None
     after: dict | None
@@ -182,6 +185,7 @@ def validate_state(state: dict, videos: dict, *, visible_only: bool = False, str
             start, end = e.get('start', e.get('frame_index')), e.get('end')
             if start >= v['frame_count'] or (end is not None and (end < start or end >= v['frame_count'])):
                 raise ValueError('Frame or interval outside decoded frame ledger')
+    validate_attributes(state, scopes, videos)
     gaps_by_track = {}
     for gap in state['intervals'].values():
         gaps_by_track.setdefault((gap['video_id'], gap['identity_uuid']), []).append(gap)

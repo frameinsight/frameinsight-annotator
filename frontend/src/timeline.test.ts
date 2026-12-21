@@ -3,7 +3,7 @@ import {describe,it,expect} from 'vitest';
 import type {Domain} from './types';
 import {timelineBins} from './timeline';
 import {emptyObservation} from './types';
-const state=():Domain=>({identities:{},segments:{},observations:{},intervals:{},links:{},reviews:{},proposal_reviews:{}});
+const state=():Domain=>({identities:{},segments:{},observations:{},intervals:{},links:{},reviews:{},object_types:{},proposal_reviews:{}});
 describe('aggregated frame review timeline',()=>{
  it('never marks a bin complete when one of its source frames is incomplete',()=>{
   const d=state();for(let f=0;f<613;f++)d.reviews['v:'+f]={id:'v:'+f,video_id:'v',frame_index:f,complete:true,checked_all_people:true,note:''};
