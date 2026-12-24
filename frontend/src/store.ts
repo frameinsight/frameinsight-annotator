@@ -6,7 +6,7 @@ import {create} from 'zustand';
 import {interpolatePerson,markCorrected,isGeometryGenerated} from './interpolation';
 import {assignPerson as assignPersonInDomain} from './identity';
 import {VISIBLE_ONLY,videoIdentityIds,trackIdConflict,legacyExtended,boxStyle,classColor,classKey,geometryForClass,orderedGeometryKeys,geometryLabel,getBox,setBox as putBox,boxKeys,type Box} from './types';
-import {deleteGeometryRange,prepareGeometryFrame} from './hidden-range';
+import {deleteGeometryRange,prepareGeometryFrame,protectReturnGap} from './hidden-range';
 import {copyVisibleToExtended,copyClassTrack as copyClassInDomain} from './copy-visible';
 import {previewRestoreRange as previewRecovery,restoreRange as restoreRecovery,type RestoreMode,type RestorePreview} from './restore-range';
 import {set as dbSet,del as dbDelete} from 'idb-keyval';
@@ -14,7 +14,7 @@ import {api,post} from './api';
 import {type Domain,type Project,type Operation,type Change,type Geometry,type Observation,type Proposal,uuid,currentObservation,inheritFrameIndex,emptyObservation,observationIssues,validateDomain} from './types';
 export type ProjectSettingsUpdate={object_types?:import('./attribute-types').ObjectType[];base_revision:number;name:string;class_renames:Record<string,string>;new_classes?:string[];deleted_classes?:string[];deletion_confirmed?:boolean;request_id:string};
 export type ProjectDeletionResult={deleted:boolean;project_id:string;cleanup_warning?:string|null};
-type Store={importAnnotations:(label:string,changes:Change[],baseRevision:number)=>boolean;deletingProjectId:string|null;deleteProject:(id:string,revision:number)=>Promise<ProjectDeletionResult>;unregisteredTracks:Record<string,boolean>;settingsSaving:boolean;saveProjectSettings:(id:string,update:ProjectSettingsUpdate)=>Promise<Project>;selectClass:(name:string)=>void;copyClassTrack:(source:Geometry,targetClass:string)=>boolean;previewRestoreRange:(start:number,end:number,mode:RestoreMode,operations?:Operation[])=>RestorePreview;restoreRange:(start:number,end:number,mode:RestoreMode,operations?:Operation[])=>boolean;copyVisibleToExtended:()=>void;forgetProject:(id:string)=>Promise<void>;markHiddenRange:(start:number,end:number)=>boolean;saveNow:()=>Promise<void>;hiddenIds:Record<string,boolean>;togglePersonVisibility:(id:string)=>void;focusPerson:(id:string)=>void;showAllPeople:()=>void;selectPerson:(id:string)=>void;deletePerson:(id:string)=>boolean;assignPerson:(target:string,personId:number|null,className:string,color:string,geometry?:Geometry)=>boolean;frameTimes:Record<string,(number|null)[]>;fillInterpolation:()=>void;project:Project|null;videoId:string;frame:number;activeId:string;geometry:Geometry;saveStatus:string;saveError:string;notice:string;pending:Operation[];history:Operation[];redoStack:Operation[];ready:boolean;load:(id:string)=>Promise<void>;commit:(label:string,fn:(d:Domain)=>void,trackOnly?:boolean)=>boolean;navigate:(n:number)=>void;undo:()=>void;redo:()=>void;retry:()=>void;newPerson:()=>void;editObservation:(label:string,fn:(o:Observation)=>void,propagate?:boolean)=>void;setBox:(geometry:Geometry,box:Box|null,proposal?:Proposal,context?:{videoId:string;frame:number;activeId:string})=>void;equal:()=>void;copyPrevious:()=>void;approve:()=>boolean;rename:(id:string,n:number|null)=>void;toast:(message:string)=>void;};
+type Store={importAnnotations:(label:string,changes:Change[],baseRevision:number)=>boolean;deletingProjectId:string|null;deleteProject:(id:string,revision:number)=>Promise<ProjectDeletionResult>;unregisteredTracks:Record<string,boolean>;settingsSaving:boolean;saveProjectSettings:(id:string,update:ProjectSettingsUpdate)=>Promise<Project>;selectClass:(name:string)=>void;copyClassTrack:(source:Geometry,targetClass:string)=>boolean;previewRestoreRange:(start:number,end:number,mode:RestoreMode,operations?:Operation[])=>RestorePreview;restoreRange:(start:number,end:number,mode:RestoreMode,operations?:Operation[])=>boolean;copyVisibleToExtended:()=>void;forgetProject:(id:string)=>Promise<void>;markHiddenRange:(start:number,end:number)=>boolean;saveNow:()=>Promise<void>;hiddenIds:Record<string,boolean>;togglePersonVisibility:(id:string)=>void;focusPerson:(id:string)=>void;showAllPeople:()=>void;selectPerson:(id:string)=>void;deletePerson:(id:string)=>boolean;assignPerson:(target:string,personId:number|null,className:string,color:string,geometry?:Geometry)=>boolean;frameTimes:Record<string,(number|null)[]>;fillInterpolation:()=>void;project:Project|null;videoId:string;frame:number;activeId:string;geometry:Geometry;saveStatus:string;saveError:string;notice:string;pending:Operation[];history:Operation[];redoStack:Operation[];ready:boolean;load:(id:string)=>Promise<void>;commit:(label:string,fn:(d:Domain)=>void,trackOnly?:boolean)=>boolean;navigate:(n:number)=>void;undo:()=>void;redo:()=>void;retry:()=>void;newPerson:()=>void;editObservation:(label:string,fn:(o:Observation)=>void,propagate?:boolean,gapStart?:number)=>boolean;setBox:(geometry:Geometry,box:Box|null,proposal?:Proposal,context?:{videoId:string;frame:number;activeId:string;skipInterpolation?:boolean})=>boolean;equal:()=>void;copyPrevious:()=>void;approve:()=>boolean;rename:(id:string,n:number|null)=>void;toast:(message:string)=>void;};
 let pumpTask:Promise<void>|null=null;let persistChain=Promise.resolve();
 let lastPersisted:{record:any;task:Promise<void>}|null=null;
 const deletedProjects=new Set<string>();
@@ -169,7 +169,7 @@ export const useStore=create<Store>((set,get)=>({
  selectPerson:(id)=>{const s=get(),name=boxStyle(s.project?.state.identities[s.activeId],s.geometry).class_name;set({activeId:id,geometry:s.activeId===id?s.geometry:(s.project?orderedGeometryKeys(s.project,id,s.videoId).find(g=>boxStyle(s.project!.state.identities[id],g).class_name===name)||orderedGeometryKeys(s.project,id,s.videoId)[0]:null)||geometryForClass(s.project?.state.identities[id],name),hiddenIds:{...s.hiddenIds,[id]:false}})},
  deletePerson:(id)=>{const s=get();const ok=s.commit('Delete person and all their annotations',d=>{if(!d.identities[id])throw new Error('Person not found');for(const col of ['observations','segments','intervals'] as const)for(const row of Object.values(d[col]))if(row.identity_uuid===id)delete d[col][row.id];for(const link of Object.values(d.links))if(link.source===id||link.target===id)delete d.links[link.id];delete d.identities[id];});if(ok){set({activeId:s.activeId===id?'':s.activeId});s.toast('Person deleted. Press Ctrl+Z to undo.');}return ok;},
  frameTimes:{},
- fillInterpolation:()=>{const s=get();if(!s.activeId)return s.toast('Select a person first');let count=0;const ok=s.commit('Interpolate between keyframes',d=>{count=interpolatePerson(d,s.videoId,s.activeId,s.frameTimes[s.videoId],undefined,s.geometry)});if(ok){const rows=Object.values(s.project!.state.observations).filter(o=>o.video_id===s.videoId&&o.identity_uuid===s.activeId&&getBox(o,s.geometry)),first=Math.min(...rows.map(o=>o.frame_index)),last=Math.max(...rows.map(o=>o.frame_index));const gap=Object.values(s.project!.state.intervals).filter(g=>g.video_id===s.videoId&&g.identity_uuid===s.activeId&&(!g.geometry||g.geometry===s.geometry)&&g.start<=last&&(g.end===null||g.end>=first)).sort((a,b)=>Math.abs(a.start-s.frame)-Math.abs(b.start-s.frame))[0];s.toast(gap?`${count?count+' frames filled. ':''}Frames ${gap.start}–${gap.end??'the end'} are marked deleted. Use Shift+K to interpolate between two boxes, or Restore deleted range to recover that range.`:count?`${count} interpolated frames. Drag any box to correct it; changes save automatically.`:'No frames to fill. Draw or correct a box on each side in the same visible segment.');}},
+ fillInterpolation:()=>{const s=get();if(!s.activeId)return s.toast('Select a person first');let count=0;const ok=s.commit('Interpolate between keyframes',d=>{count=interpolatePerson(d,s.videoId,s.activeId,s.frameTimes[s.videoId],undefined,s.geometry)});if(ok){const rows=Object.values(s.project!.state.observations).filter(o=>o.video_id===s.videoId&&o.identity_uuid===s.activeId&&getBox(o,s.geometry)),first=Math.min(...rows.map(o=>o.frame_index)),last=Math.max(...rows.map(o=>o.frame_index));const gap=Object.values(s.project!.state.intervals).filter(g=>g.video_id===s.videoId&&g.identity_uuid===s.activeId&&(!g.geometry||g.geometry===s.geometry)&&g.start<=last&&(g.end===null||g.end>=first)).sort((a,b)=>Math.abs(a.start-s.frame)-Math.abs(b.start-s.frame))[0];s.toast(gap?`${count?count+' frames filled. ':''}Frames ${gap.start}–${gap.end??'the end'} are marked hidden. Use Shift+K to interpolate between two boxes, or Restore deleted range to recover that range.`:count?`${count} interpolated frames. Drag any box to correct it; changes save automatically.`:'No frames to fill. Draw or correct a box on each side in the same visible segment.');}},
  project:null,videoId:'',frame:0,activeId:'',geometry:classKey('Person'),saveStatus:'Saved',saveError:'',notice:'',pending:[],history:[],redoStack:[],ready:false,
  toast:(notice)=>{set({notice});window.setTimeout(()=>{if(get().notice===notice)set({notice:''})},5500)},
  load:async(id)=>{
@@ -206,8 +206,8 @@ export const useStore=create<Store>((set,get)=>({
   const color=unusedBoxColor([...Object.values(s.project?.class_colors||{}),...Object.values(s.project!.state.identities).flatMap(p=>[p.color||trackColor(p.person_id,p.id),...Object.values(p.box_styles||{}).map(style=>style?.color||'')])]);
   const id=uuid(),seg=uuid(),name=s.project?.classes?.includes(selectedName)?selectedName:(s.project?.classes?.[0]||'Person'),geometry=classKey(name),numbers=new Set([...videoIdentityIds(s.project!.state,s.videoId)].map(id=>s.project!.state.identities[id].person_id));let number=1;while(numbers.has(number))number++;const ok=s.commit('New track',d=>{const types=Object.keys(s.project!.state.object_types||{});d.identities[id]={...(types.length===1?{object_type_id:types[0]}:{}),id,person_id:number,name:'Track '+number,class_name:name,color,box_styles:{[geometry]:{class_name:name,color}}};d.segments[seg]={id:seg,video_id:s.videoId,identity_uuid:id,start:s.frame,end:null,status:'verified'};});if(ok)set({activeId:id,geometry,unregisteredTracks:{...s.unregisteredTracks,[id]:true}});
  },
- editObservation:(label,fn,propagate=true)=>{
-  const s=get();if(!s.activeId||s.hiddenIds[s.activeId]){s.toast('Select a visible person or press N first');return;}
+ editObservation:(label,fn,propagate=true,gapStart)=>{
+  const s=get();if(!s.activeId||s.hiddenIds[s.activeId]){s.toast('Select a visible person or press N first');return false;}
   let repaired=0;const ok=s.commit(label,d=>{let o=currentObservation(s.project,s.videoId,s.frame,s.activeId);const marker=repairMarker(d,s.videoId,s.activeId,s.geometry,s.frame)||(o&&d.observations[o.id]?.provenance[s.geometry]?.repair_id);if(o)o=d.observations[o.id];
    else{const segment=prepareGeometryFrame(d,s.videoId,s.activeId,s.frame,s.geometry);
     o=emptyObservation(s.videoId,s.frame,s.activeId,segment.id);d.observations[o.id]=o;
@@ -216,27 +216,39 @@ export const useStore=create<Store>((set,get)=>({
    // Legacy extended tracks keep their original marker until explicit ID conversion.
    if(!legacyExtended(person)){person.box_styles??={};if(!person.box_styles[s.geometry]){const style=boxStyle(person,s.geometry);person.box_styles[s.geometry]={...style,color:s.geometry==='person_visible'&&person.color?person.color:classColor(s.project,style.class_name)};}}
    prepareGeometryFrame(d,s.videoId,s.activeId,s.frame,s.geometry);markCorrected(o,s.geometry);o.review_state='draft';fn(o);
+   if(gapStart!==undefined)protectReturnGap(d,s.videoId,s.activeId,s.geometry,gapStart,s.frame-1);
    if(propagate){
     if(marker&&getBox(o,s.geometry)&&!isGeometryGenerated(o,s.geometry)){o.provenance[s.geometry]={origin:'manual',proposal_id:null,human_corrected:false,...o.provenance[s.geometry],repair_id:marker};repaired=repairBetweenNewBoxes(d,s.videoId,s.activeId,s.geometry,s.frame,s.project!.videos[s.videoId].frame_count,s.frameTimes[s.videoId]);}
     interpolatePerson(d,s.videoId,s.activeId,s.frameTimes[s.videoId],s.frame,s.geometry);
    }
   },true);
   if(ok&&repaired)s.toast(`${repaired} frames filled between your replacement boxes. Deleted frames outside them stay hidden. Ctrl+Z undoes this edit.`);
+  return ok;
  },
  setBox:(geometry,box,proposal,context)=>{
-  let s=get();if(context&&(context.videoId!==s.videoId||context.frame!==s.frame||context.activeId!==s.activeId)){s.toast('Gesture frame changed; edit cancelled for safety');return;}if(s.geometry!==geometry){set({geometry});s=get();}
-  if(box===null&&VISIBLE_ONLY){s.markHiddenRange(s.frame,s.frame);return;}
+  let s=get();if(context&&(context.videoId!==s.videoId||context.frame!==s.frame||context.activeId!==s.activeId)){s.toast('Gesture frame changed; edit cancelled for safety');return false;}if(s.geometry!==geometry){set({geometry});s=get();}
+  if(box===null&&VISIBLE_ONLY){return s.markHiddenRange(s.frame,s.frame);}
   const old=currentObservation(s.project,s.videoId,s.frame,s.activeId);
   const broken=old?.geometry_link==='equal'&&geometry==='person_visible';
-  s.editObservation('Edit '+geometry,o=>{
+  let gapStart:number|undefined;
+  if(context?.skipInterpolation&&box&&!proposal&&!getBox(old,geometry)){
+   // Look at the whole track first. The ordinary edit draft can omit generated boxes.
+   let previous=-1;
+   for(const row of Object.values(s.project!.state.observations)){
+    if(row.video_id===s.videoId&&row.identity_uuid===s.activeId&&row.frame_index<s.frame&&getBox(row,geometry))previous=Math.max(previous,row.frame_index);
+   }
+   if(previous>=0)gapStart=previous+1;
+  }
+  const ok=s.editObservation(gapStart===undefined?'Edit '+geometry:'Draw returning box after gap',o=>{
    if(geometry==='person_visible'&&o.geometry_link==='equal'){o.geometry_link='independent';o.full_quality='unset';o.occluded=null;}
    o.geometry_link='independent';putBox(o,geometry,box);
    const previous=o.provenance[geometry];
    o.provenance[geometry]=proposal?{origin:'model',proposal_id:proposal.id,human_corrected:false}:{origin:previous?.origin||'manual',proposal_id:previous?.proposal_id||null,human_corrected:!!previous?.proposal_id||previous?.origin==='interpolated'||previous?.origin==='copied'||previous?.origin==='copied_track'||previous?.origin==='model_track'};
    if(geometry==='person_ext'&&box)o.full_quality='estimated';
-  },box!==null);
+  },box!==null,gapStart);
   if(broken&&!VISIBLE_ONLY)s.toast('Equal link released. Review full extent quality and occlusion.');
   if(!VISIBLE_ONLY&&geometry==='person_ext'&&box&&!old?.person_visible)set({geometry:'person_visible'});
+  return ok;
  },
  equal:()=>{
   const s=get();if(s.geometry.startsWith('class:'))return s.toast('Use Copy to class and choose a target class.');const o=currentObservation(s.project,s.videoId,s.frame,s.activeId);if(!o)return s.toast('Draw a box first');const box=getBox(o,s.geometry)||o.person_ext||o.person_visible;if(!box)return s.toast('Draw a box first');

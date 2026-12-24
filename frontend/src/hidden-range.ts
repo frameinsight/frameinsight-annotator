@@ -114,3 +114,25 @@ export function prepareGeometryFrame(d:Domain,videoId:string,identityId:string,f
  const previous=segments.sort((a,b)=>b.start-a.start)[0];if(previous){previous.end=frame;return previous;}
  const id=uuid(),segment:Segment={id,video_id:videoId,identity_uuid:identityId,start:frame,end:null,status:'verified'};d.segments[id]=segment;return segment;
 }
+
+// The return frame has already been reopened by prepareGeometryFrame. The
+// caller passes the first empty frame after the last box of this class.
+// Preserve existing reasons and notes. A fresh repair ID keeps edits at the
+// two endpoints from reopening a previously deleted section automatically.
+export function protectReturnGap(d:Domain,videoId:string,identityId:string,geometry:import('./types').Geometry,start:number,end:number){
+ if(start>end)return;
+ const repair_id=uuid();
+ const gaps=Object.values(d.intervals).filter(g=>g.video_id===videoId&&g.identity_uuid===identityId&&g.geometry===geometry&&g.start<=end&&(g.end??Infinity)>=start).sort((a,b)=>a.start-b.start);
+ function cover(first:number,last:number){
+  if(first>last)return;
+  const id=uuid();
+  d.intervals[id]={id,video_id:videoId,identity_uuid:identityId,geometry,start:first,end:last,repair_id,reason:'unknown',evidence_note:'Interpolation skipped when the track returned.'};
+ }
+ let next=start;
+ for(const gap of gaps){
+  cover(next,gap.start-1);
+  gap.repair_id=repair_id;
+  next=Math.max(next,(gap.end??end)+1);
+ }
+ cover(next,end);
+}

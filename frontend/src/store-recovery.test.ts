@@ -151,3 +151,37 @@ it('editing an already drawn boundary repairs saved legacy overlaps and remains 
  const at=(f:number)=>Object.values(s().project!.state.observations).find(o=>o.identity_uuid==='p'&&o.frame_index===f);expect(getBox(at(5),'person_visible')).toEqual([180,80,230,240]);
  for(const f of [2,8])expect(getBox(at(f),'person_visible')).toBeNull();s().undo();await s().saveNow();expect(s().project!.state).toEqual(before);
 });
+
+describe('one-draw interpolation skip',()=>{
+ const s=()=>useStore.getState();
+ const at=(f:number)=>Object.values(s().project!.state.observations).find(o=>o.frame_index===f&&o.identity_uuid==='p');
+ function returning(frame:number){
+  s().navigate(frame);
+  s().setBox('person_visible',[200,80,260,240],undefined,{frame,activeId:'p',videoId:'v',skipInterpolation:true});
+ }
+ it('keeps both endpoints, preserves other classes, and survives corrections and undo',async()=>{
+  s().navigate(15);s().setBox('person_ext',[150,80,260,300]);
+  const before=clone(s().project!.state);
+  returning(16);await s().saveNow();
+  expect(getBox(at(16),'person_visible')).toBeTruthy();
+  for(let f=11;f<=15;f++)expect(getBox(at(f),'person_visible')).toBeNull();
+  expect(getBox(at(13),'person_ext')).toBeTruthy();
+  s().undo();await s().saveNow();expect(s().project!.state).toEqual(before);
+  s().redo();s().navigate(19);s().setBox('person_visible',[240,80,300,240]);
+  s().navigate(16);s().setBox('person_visible',[205,80,265,240]);s().fillInterpolation();
+  expect(getBox(at(17),'person_visible')).toBeTruthy();
+  expect(getBox(at(10),'person_visible')).toBeTruthy();
+  expect(getBox(at(13),'person_visible')).toBeNull();
+  await s().saveNow();
+ });
+ it('separates two returns inside a prior deletion without disabling later repair',async()=>{
+  s().markHiddenRange(1,9);
+  s().navigate(2);s().setBox('person_visible',[120,80,180,240]);
+  returning(6);
+  s().navigate(9);s().setBox('person_visible',[240,80,300,240]);
+  s().navigate(2);s().setBox('person_visible',[125,80,185,240]);
+  await s().saveNow();
+  for(const f of [1,3,4,5])expect(getBox(at(f),'person_visible')).toBeNull();
+  for(const f of [2,6,7,8,9])expect(getBox(at(f),'person_visible')).toBeTruthy();
+ });
+});

@@ -1,3 +1,4 @@
+import {FrameStatus} from './FrameStatus';
 import {annotationColor} from './display-colors';
 import {defaultCanvasPreferences,type CanvasPreferences} from './canvas-preferences';
 import {CopyToClassIcon,CopyPreviousBoxIcon,DeleteRangeIcon,RestoreRangeIcon} from './components/AnnotationIcons';
@@ -19,7 +20,7 @@ import {type Box,type Geometry,type Proposal,geometries,currentObservation,frame
 import {type View,toSource,normalized,edgeHit,contains,resizeBox,moveBox,clamp} from './geometry';
 export type CanvasTool='select'|'draw'|'hand';
 export type CanvasControlsState={tool:CanvasTool;scale:number;ready:boolean};
-export type CanvasHandle={tool:(tool:CanvasTool)=>void;finish:()=>void;cancel:()=>void;fit:()=>void;zoom:(factor:number)=>void;space:(down:boolean)=>boolean;isReady:()=>boolean};
+export type CanvasHandle={toggleSkip:()=>void;tool:(tool:CanvasTool)=>void;finish:()=>void;cancel:()=>void;fit:()=>void;zoom:(factor:number)=>void;space:(down:boolean)=>boolean;isReady:()=>boolean};
 type Gesture={kind:'draw'|'move'|'resize'|'pan'|'click';start:[number,number];screen:[number,number];box:Box|null;original:Box|null;edge:string;videoId:string;frame:number;activeId:string;geometry:Geometry;moved:boolean;alt:boolean;view:View};
 
 function resizeHandles([x1,y1,x2,y2]:Box){return [
@@ -33,6 +34,13 @@ export const EditorCanvas=forwardRef<CanvasHandle,{proposals:Proposal[];showProp
  const displayColor=(person:import('./types').Identity|undefined,g:Geometry)=>colorMode==='track'&&person&&displayLabels[person.id]?displayLabels[person.id].color:annotationColor(project,person,g,colorMode);
  const menuDialog=useRef(false),menuOpen=useRef(false);
  const [tool,setTool]=useState<CanvasTool>('select'),[menuTarget,setMenuTarget]=useState<{identity:string;geometry:Geometry}|null>(null);
+ const [skipNext,setSkipNext]=useState(false);
+ useLayoutEffect(()=>setSkipNext(false),[project?.id,videoId,activeId,geometry]);
+ function toggleSkip(){
+  if(!activeId||hiddenIds[activeId])return useStore.getState().toast('Select a track first.');
+  if(!skipNext&&tool==='hand')chooseTool('select');
+  setSkipNext(value=>!value);
+ }
  const [menuHits,setMenuHits]=useState<{identity:string;geometry:Geometry}[]>([]);
  const host=useRef<HTMLDivElement>(null),gesture=useRef<Gesture|null>(null),spaceDown=useRef(false),panned=useRef(false),cycle=useRef(0);
  const [size,setSize]=useState({w:800,h:600}),[view,setView]=useState<View>({x:0,y:0,scale:1}),[image,setImage]=useState<{key:string;image:HTMLImageElement}|null>(null),[frameError,setFrameError]=useState<{key:string;message:string}|null>(null),[retryFrame,setRetryFrame]=useState(0),[preview,setPreview]=useState<Box|null>(null),[cursor,setCursor]=useState('crosshair');
@@ -101,7 +109,10 @@ export const EditorCanvas=forwardRef<CanvasHandle,{proposals:Proposal[];showProp
   const s=useStore.getState();
   if(g.kind==='pan'){setCursor(spaceDown.current||tool==='hand'?'grab':'default');return;}
   if(g.moved&&g.box&&g.box[2]>g.box[0]&&g.box[3]>g.box[1]){
-   s.setBox(g.geometry,g.box,undefined,g);return;
+   const skipInterpolation=skipNext&&g.kind==='draw'&&!getBox(active,g.geometry);
+   const saved=s.setBox(g.geometry,g.box,undefined,{...g,skipInterpolation});
+   if(saved&&skipInterpolation)setSkipNext(false);
+   return;
   }
   if(g.moved)return;
   if(tool==='hand')return;
@@ -113,7 +124,7 @@ export const EditorCanvas=forwardRef<CanvasHandle,{proposals:Proposal[];showProp
  }
  function chooseTool(value:CanvasTool){if(!editable())return;finish();spaceDown.current=false;setTool(value);setCursor(value==='hand'?'grab':value==='draw'?'crosshair':'default');host.current?.focus();}
  useEffect(()=>{const key=(e:KeyboardEvent)=>{if(e.defaultPrevented||e.ctrlKey||e.metaKey||e.altKey||e.shiftKey||e.repeat||!ready||menuOpen.current||hasOpenOverlay())return;const target=e.target as HTMLElement;if(target.closest('input,textarea,select,[role=combobox],[role=slider],[contenteditable=true]'))return;const next=({v:'select',b:'draw',h:'hand'} as Record<string,CanvasTool>)[e.key.toLowerCase()];if(next){e.preventDefault();chooseTool(next);}};window.addEventListener('keydown',key);return()=>window.removeEventListener('keydown',key)},[tool,ready,view,activeId,geometry]);
- useImperativeHandle(ref,()=>({tool:chooseTool,finish,cancel:()=>{gesture.current=null;setPreview(null)},fit,zoom,space:(down)=>{spaceDown.current=down;if(down){panned.current=false;setCursor('grab');return false;}setCursor(tool==='hand'?'grab':tool==='draw'?'crosshair':'default');return panned.current;},isReady:editable}));
+ useImperativeHandle(ref,()=>({toggleSkip,tool:chooseTool,finish,cancel:()=>{gesture.current=null;setPreview(null);setSkipNext(false)},fit,zoom,space:(down)=>{spaceDown.current=down;if(down){panned.current=false;setCursor('grab');return false;}setCursor(tool==='hand'?'grab':tool==='draw'?'crosshair':'default');return panned.current;},isReady:editable}));
  function down(e:React.PointerEvent){
   if((e.target as HTMLElement).closest('[data-canvas-ui]')||e.button!==0||!editable()||!video)return;
   const screen=point(e),pan=spaceDown.current||tool==='hand',handle=!pan&&!e.altKey?hitSelectedHandle(screen):undefined,badge=handle?undefined:editBadge(screen);
@@ -197,9 +208,10 @@ export const EditorCanvas=forwardRef<CanvasHandle,{proposals:Proposal[];showProp
  const presented=scene&&video?{videoId,frame,scene,badges,width:video.width,height:video.height}:lastComplete.current?.videoId===videoId?lastComplete.current:null;
  return <ContextMenu.Root onOpenChange={open=>{menuOpen.current=open}}><ContextMenu.Trigger asChild disabled={!ready}><div className="canvas-host" ref={host} tabIndex={0} role="application" aria-label="Video annotation canvas" data-testid="canvas" data-frame={ready?frame:'loading'} data-displayed-frame={presented?.frame??''} data-buffering={!!presented&&!ready} aria-busy={!ready&&!!video} data-scale={view.scale} data-tool={tool} data-offset-x={view.x} data-offset-y={view.y} data-labels={JSON.stringify(presented?presented.badges.map(({key,x,y,width,identity,geometry,className,interactive,color,name})=>({key,x,y,width,height:LABEL_HEIGHT,identity,geometry,className,interactive,color,name})):[])} onContextMenu={context} onPointerDown={down} onPointerMove={move} onPointerUp={finish} onPointerCancel={()=>{gesture.current=null;setPreview(null)}} onWheel={wheel} style={{cursor:ready?cursor:'progress'}}>
   {presented?.scene}
-  {!ready&&<div className={presented?'canvas-buffering':'canvas-loading'} data-canvas-ui role="status">{error?<><span>{error}{presented&&` Showing frame ${presented.frame}.`}</span><Button variant="outline" size="sm" onClick={()=>{setFrameError(null);setRetryFrame(value=>value+1);}}>Retry frame</Button></>:<span>{video?`Loading frame ${frame}…${presented?` Showing frame ${presented.frame}.`:''}`:'Import a video to begin'}</span>}</div>}
+  {!ready&&<FrameStatus buffered={!!presented} failed={!!error}><div className={presented?'canvas-buffering':'canvas-loading'} data-canvas-ui role="status">{error?<><span>{error}{presented&&` Showing frame ${presented.frame}.`}</span><Button variant="outline" size="sm" onClick={()=>{setFrameError(null);setRetryFrame(value=>value+1);}}>Retry frame</Button></>:<span>{video?`Loading frame ${frame}…${presented?` Showing frame ${presented.frame}.`:''}`:'Import a video to begin'}</span>}</div></FrameStatus>}
   {ready&&<div className="canvas-corner">{video.width} × {video.height}<span>{Math.round(view.scale*100)}%</span><span>Source pixels</span></div>}
   {measured&&<output className="canvas-dimensions" aria-label="Box dimensions" data-testid="box-dimensions" data-width={measured.box[2]-measured.box[0]} data-height={measured.box[3]-measured.box[1]}><span>{dimension(measured.box[2]-measured.box[0])} × {dimension(measured.box[3]-measured.box[1])}</span> source px</output>}
+  {ready&&activeId&&skipNext&&<div className="canvas-hint" role="status">Next new box skips interpolation · <kbd>Esc</kbd> to cancel</div>}
   {ready&&!activeId&&<div className="canvas-hint">Press <kbd>N</kbd> to start a track · Drag to draw</div>}
  </div></ContextMenu.Trigger><ContextMenu.Portal><ContextMenu.Content className="canvas-context-menu" collisionPadding={10} onKeyDown={e=>{if(e.currentTarget.dataset.state!=='closed')e.stopPropagation()}} onKeyUp={e=>{if(e.currentTarget.dataset.state!=='closed')e.stopPropagation()}} onContextMenu={e=>e.preventDefault()} onCloseAutoFocus={e=>{e.preventDefault();if(!menuDialog.current)host.current?.focus();}}>
   <ContextMenu.Label className="canvas-menu-label">{menuTarget?'Selected box':'Canvas'}{menuTarget&&<strong>Track {menuPerson?.person_id??'—'} · {boxStyle(menuPerson,menuTarget.geometry).class_name}</strong>}</ContextMenu.Label>
@@ -222,6 +234,7 @@ export const EditorCanvas=forwardRef<CanvasHandle,{proposals:Proposal[];showProp
    <ContextMenu.Separator className="canvas-menu-separator"/>
   </>}
   {!menuTarget&&item('Copy previous box',<CopyPreviousBoxIcon/>,()=>menuAction('copy'),!canCopyPrevious,'C')}
+  {activeId&&item(skipNext?'Cancel interpolation skip':'Skip interpolation for the next box',<WandSparkles/>,toggleSkip)}
   {item('New track',<Plus/>,()=>menuAction('new'),!ready,'N')}
   {item('Select and move',<MousePointer2/>,()=>chooseTool('select'),!ready,'V')}
   {item('Draw box',<SquareDashed/>,()=>chooseTool('draw'),!ready,'B')}

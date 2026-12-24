@@ -76,6 +76,7 @@ A settings change resets the current Undo/Redo stacks, while saved edit history 
 - Compact icon toolbar for class copying, range deletion/restoration, select/draw/hand, zoom and edit history. Hover hints explain each icon; right-click a box or its class/ID label for the same context menu.
 - Large color-coded Present/Hidden frame bar; more room for video without thumbnail clutter.
 - One stable object identity with multiple user-defined classes; no fixed Visible/Extended slots in the UI.
+- Press **G** before drawing a returning object to preserve its ID and leave the gap empty once.
 - Independent interpolation, copying, deletion and recovery for each class. Two replacement boxes refill their deleted section automatically; Shift+K fills a chosen range between existing boxes.
 - Editable project and class names, including during final review, with existing annotations updated together.
 - Compact searchable track list, hide/focus controls, and automatic background dimming.

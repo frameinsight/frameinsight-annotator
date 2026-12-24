@@ -56,3 +56,24 @@ test('drawing automatically repairs overlapping deletions saved by older version
  for(const f of [4,5,15,16,17,18])expect(box(filled,f)).toBeUndefined();for(let f=0;f<=22;f++)expect(box(filled,f,'class:Extended')).toEqual(box(p,f,'class:Extended'));
  await canvas(page).press('Control+z');await saved(page);expect((await state(request)).state).toEqual(first.state);
 });
+
+test('G keeps a returning track absent once, persists through reload and allows explicit fill',async({page,request})=>{
+ await seek(page,0);await canvas(page).press('n');await draw(page,420);
+ const initial=await state(request);
+ const track=(Object.values(initial.state.identities) as any[]).find(t=>t.person_id===2).id;
+ const frames=async()=> (Object.values((await state(request)).state.observations) as any[])
+  .filter(o=>o.identity_uuid===track&&o.boxes['class:Visible']).map(o=>o.frame_index).sort((a,b)=>a-b);
+ const hint=canvas(page).getByText(/Next new box skips interpolation/);
+ await seek(page,10);
+ await canvas(page).press('g');await expect(hint).toBeVisible();
+ await canvas(page).press('Escape');await expect(hint).toHaveCount(0);
+ await canvas(page).press('g');await canvas(page).press('2');await expect(hint).toHaveCount(0);
+ await canvas(page).press('1');await canvas(page).press('g');await expect(hint).toBeVisible();
+ await draw(page,430);await expect(hint).toHaveCount(0);expect(await frames()).toEqual([0,10]);
+ await seek(page,14);await draw(page,440);expect(await frames()).toEqual([0,10,11,12,13,14]);
+ await open(page);await page.getByRole('button',{name:'Select Track 2',exact:true}).click();
+ await seek(page,10);await canvas(page).press('b');await draw(page,400);
+ await canvas(page).press('k');await saved(page);expect(await frames()).toEqual([0,10,11,12,13,14]);
+ await canvas(page).press('Shift+k');await page.getByRole('button',{name:'Interpolate frames',exact:true}).click();await saved(page);
+ expect(await frames()).toEqual(Array.from({length:15},(_,i)=>i));
+});

@@ -1,4 +1,4 @@
-FRAMEINSIGHT 3.14.0 — WINDOWS 11 (64-bit)
+FRAMEINSIGHT 3.14.1 — WINDOWS 11 (64-bit)
 
 INSTALL AND OPEN
 1. Download Window_setup.exe from the official Frameinsight release:

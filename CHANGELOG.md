@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.14.1
+
+Press **G** before drawing a returning object to leave the gap empty for that track and class. Buffered camera views now wait half a second before showing a loading banner. See the [release notes](docs/releases/v3.14.1.md).
+
 ## 3.14.0
 
 Feature Benchmark adds crossings, sampled counts, intervals, independent reviews and scoring. Dataset Builder adds image and video sample review with source restrictions. See the [operator guide](docs/benchmark/README.md).

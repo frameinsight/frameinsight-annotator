@@ -13,6 +13,8 @@
 | Shift+F / Shift+D | Forward / back ten frames |
 | Enter | Next frame; edits save automatically |
 | C | Copy the previous frame’s selected-class box |
+| G | Skip interpolation from the previous box for one new draw. Press G again or Escape to cancel. |
+| Shift+K | Interpolate a chosen range between two boxes, including a skipped gap |
 | K | Fill between drawn/corrected boxes of the selected class |
 | Delete | Delete the selected-class box on this frame |
 | Shift+Delete | Delete the selected class over a frame range |

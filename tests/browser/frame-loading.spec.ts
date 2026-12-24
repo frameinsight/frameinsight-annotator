@@ -188,3 +188,31 @@ test('three browser pages keep their four-camera previews independent under slow
     await Promise.all([ready(pages[0],7),ready(pages[1],20),ready(pages[2],17)]);
   }finally{await Promise.all(pages.slice(1).map(current=>current.close()));}
 });
+
+test('buffered cameras suppress immediate banners and show feedback for prolonged waits',async({page,request})=>{
+  const fixture=await setup(request,2);
+  let release!:()=>void;
+  const gate=new Promise<void>(resolve=>release=resolve);
+  await page.route('**/api/videos/*/frames/10',async route=>{await gate;await route.continue().catch(()=>{});});
+  await openSession(page,fixture);
+  const tiles=page.locator('.mc-tile');
+  // Capture the first DOM update even on a busy CI runner.
+  await tiles.evaluateAll(nodes=>nodes.forEach(tile=>{
+    const observer=new MutationObserver(()=>{
+      if(!tile.querySelector('[data-buffering="true"]'))return;
+      tile.setAttribute('data-first-banner',String(!!tile.querySelector('.mc-frame-status,.canvas-buffering')));
+      observer.disconnect();
+    });
+    observer.observe(tile,{subtree:true,attributes:true,attributeFilter:['data-buffering']});
+  }));
+  try{
+    await page.getByLabel('Active camera frame',{exact:true}).fill('10');
+    for(const tile of await tiles.all()){
+      await expect(tile).toHaveAttribute('data-first-banner','false');
+      await expect(tile.locator('[data-buffering="true"]')).toHaveAttribute('data-displayed-frame','0');
+      await expect(tile.getByText(/Loading frame 10/)).toBeVisible();
+    }
+  }finally{release();}
+  await expect(tiles.locator('[data-frame="10"]')).toHaveCount(2);
+  await expect(tiles.getByText(/Loading frame/)).toHaveCount(0);
+});

@@ -1,3 +1,4 @@
+import {FrameStatus} from './FrameStatus';
 import {AttributePanel} from './AttributePanel';
 import {useShallow} from 'zustand/react/shallow';
 import {forwardRef,useCallback,useEffect,useImperativeHandle,useLayoutEffect,useMemo,useRef,useState,type ReactNode} from 'react';
@@ -64,7 +65,7 @@ function PassiveCamera({camera,frame,video,project,session,selectedPerson,focus,
     })}</svg>}
    </div>;
   })}
-  {!ready&&<div data-frame-ui className={'mc-frame-status'+(complete?' is-buffered':'')} onClick={event=>event.stopPropagation()}>{failed===requestKey?<><span>Frame could not be loaded{complete?` · Showing frame ${complete.frame}`:''}</span><Button size="sm" variant="outline" onClick={event=>{event.stopPropagation();setFailed('');setRetry(value=>value+1);}}>Retry frame</Button></>:<span>Loading frame {frame}…{complete?` Showing frame ${complete.frame}.`:''}</span>}</div>}
+  {!ready&&<FrameStatus buffered={!!complete} failed={failed===requestKey}><div data-frame-ui className={'mc-frame-status'+(complete?' is-buffered':'')} onClick={event=>event.stopPropagation()}>{failed===requestKey?<><span>Frame could not be loaded{complete?` · Showing frame ${complete.frame}`:''}</span><Button size="sm" variant="outline" onClick={event=>{event.stopPropagation();setFailed('');setRetry(value=>value+1);}}>Retry frame</Button></>:<span>Loading frame {frame}…{complete?` Showing frame ${complete.frame}.`:''}</span>}</div></FrameStatus>}
  </div>;
 }
 

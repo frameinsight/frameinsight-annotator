@@ -47,6 +47,8 @@ Example: copy `person_visible` to `person_extended`, then adjust the extended es
 
 A frame with no box simply has no annotation of that class. The app does not guess why. It may be hidden, outside the image, or not annotated yet.
 
+**When an object returns**, keep its original track and class selected. Go to the first frame where it reappears, press **G** or right-click the canvas and choose **Skip interpolation for the next box**, then draw. If the last box was at frame 1000 and you draw at 2000, frames 1001–1999 stay empty. The next draw interpolates normally from 2000. Press **Esc** to cancel before drawing. Selecting a different track, class or video also cancels. Use **Shift+K** to fill the gap later.
+
 **Delete** removes the selected class on the current frame. **Delete range** or **Shift+Delete** removes it from the first through the last frame you enter, including both endpoints. Other classes stay. Deleted ranges pause ordinary interpolation. Drawing just one replacement box restores only that frame.
 
 To redraw part of a deleted range:
